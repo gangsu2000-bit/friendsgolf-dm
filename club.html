@@ -148,22 +148,48 @@ textarea { resize:vertical; min-height:70px; }
 <script>
 (function () {
   // ───────── 設定（Demo：正式版改接 LINE 登入 + 17fit 會員驗證 + 後端 API）─────────
-  // 會員常去的雙北球場；名稱與區域請依實際情況修正
-  var COURSES = [
-    { id:'kuohua',  name:'國華高爾夫球場',     short:'國華', area:'林口' },
-    { id:'tunghwa', name:'東華高爾夫球場',     short:'東華', area:'林口' },
-    { id:'linkou',  name:'林口高爾夫球場',     short:'林口', area:'林口' },
-    { id:'tamsui',  name:'台灣高爾夫俱樂部',   short:'淡水', area:'淡水' },
-    { id:'other',   name:'其他球場',           area:'' }
+  // 全台營運中球場（來源：維基百科「台灣高爾夫球場列表」，不含已停業球場）。格式：縣市|鄉鎮區|名稱|洞數
+  var COURSE_DATA = '新北市|淡水區|臺灣高爾夫俱樂部|18;新北市|淡水區|揮皇高爾夫俱樂部（原新淡水球場）|18;新北市|淡水區|大屯高爾夫球場|18;新北市|淡水區|北投國華高爾夫俱樂部|18;新北市|林口區|八里國際高爾夫俱樂部|18;新北市|林口區|美麗華高爾夫俱樂部|36;新北市|林口區|林口高爾夫俱樂部|27;新北市|林口區|幸福高爾夫俱樂部|27;新北市|林口區|東華高爾夫俱樂部|18;新北市|石門區|黃金海岸高爾夫球場（原北海球場）|18;新北市|石門區|濱海高爾夫俱樂部|18;新北市|萬里區|翡翠高爾夫俱樂部|18;桃園市|蘆竹區|台北高爾夫俱樂部|36;桃園市|蘆竹區|統帥高爾夫俱樂部|18;桃園市|蘆竹區|第一高爾夫俱樂部|36;桃園市|蘆竹區|永漢高爾夫俱樂部|18;桃園市|龜山區|長庚高爾夫俱樂部|27;桃園市|龜山區|東方高爾夫俱樂部|18;桃園市|楊梅區|楊梅高爾夫俱樂部|18;桃園市|楊梅區|揚昇高爾夫鄉村俱樂部|18;桃園市|龍潭區|桃園高爾夫俱樂部|27;桃園市|龍潭區|龍潭高爾夫俱樂部|18;桃園市|大溪區|大溪高爾夫俱樂部|27;新竹縣|新豐鄉|新竹高爾夫俱樂部|27;新竹縣|湖口鄉|再興高爾夫俱樂部|18;新竹縣|關西鎮|山溪地高爾夫俱樂部|18;新竹縣|關西鎮|立益高爾夫俱樂部|18;新竹縣|關西鎮|老爺關西高爾夫俱樂部|18;新竹縣|關西鎮|旭陽高爾夫俱樂部|18;新竹縣|寶山鄉|寶山高爾夫俱樂部|18;苗栗縣|頭屋鄉|皇家高爾夫俱樂部|18;苗栗縣|苑裡鎮|全國高爾夫俱樂部|18;台中市|北屯區|台中國際高爾夫球場|27;台中市|太平區|鴻禧太平高爾夫俱樂部|9;台中市|霧峰區|霧峰高爾夫俱樂部|18;台中市|豐原區|豐原高爾夫俱樂部|18;台中市|清水區|空軍清泉崗高爾夫俱樂部|18;彰化縣|彰化市|彰化高爾夫俱樂部|18;彰化縣|大村鄉|台豐高爾夫俱樂部|18;南投縣|南投市|南峰高爾夫俱樂部|18;南投縣|南投市|中興新村高爾夫球場|9;南投縣|名間鄉|松柏嶺高爾夫俱樂部|18;嘉義縣|番路鄉|棕梠湖高爾夫俱樂部|18;嘉義縣|水上鄉|嘉光高爾夫俱樂部|9;台南市|東山區|斑芝花高爾夫俱樂部（原永安球場）|27;台南市|官田區|嘉南高爾夫俱樂部|18;台南市|新化區|台南高爾夫俱樂部|18;台南市|大內區|南寶高爾夫俱樂部|27;台南市|關廟區|南一高爾夫俱樂部|18;高雄市|大樹區|觀音山高爾夫俱樂部|18;高雄市|大樹區|信誼高爾夫俱樂部|18;高雄市|田寮區|大崗山高爾夫俱樂部|18;高雄市|左營區|海軍高爾夫俱樂部|9;高雄市|旗山區|大衛營高爾夫俱樂部|9;屏東縣|高樹鄉|山湖觀高爾夫球場（原台鳳球場）|27;宜蘭縣|礁溪鄉|礁溪高爾夫俱樂部|18;花蓮縣|花蓮市|花蓮高爾夫俱樂部|18';
+  var REGIONS = [
+    { id:'north',   name:'北北基桃', counties:['臺北市','新北市','基隆市','桃園市'] },
+    { id:'zhumiao', name:'竹苗',     counties:['新竹縣','新竹市','苗栗縣'] },
+    { id:'central', name:'中彰投',   counties:['台中市','臺中市','彰化縣','南投縣'] },
+    { id:'south1',  name:'雲嘉南',   counties:['雲林縣','嘉義縣','嘉義市','台南市','臺南市'] },
+    { id:'south2',  name:'高屏',     counties:['高雄市','屏東縣'] },
+    { id:'east',    name:'宜花東',   counties:['宜蘭縣','花蓮縣','台東縣','臺東縣'] }
   ];
+  function regionOf(county) { for (var i=0;i<REGIONS.length;i++) if (REGIONS[i].counties.indexOf(county)>=0) return REGIONS[i].id; return ''; }
+  var COURSES = COURSE_DATA.split(';').map(function (row, i) {
+    var f = row.split('|'), name = f[2].replace(/（.*?）/g, '');
+    return { id:'c'+(i+1), county:f[0], district:f[1], name:name, full:f[2], holes:+f[3], region:regionOf(f[0]),
+             area:f[0]+f[1], short:name.replace(/高爾夫(鄉村)?(俱樂部|球場)$/, '') };
+  });
+  var OTHER = { id:'other', name:'其他球場', full:'其他球場', area:'', short:'其他', region:'' };
+  function cid(name) { for (var i=0;i<COURSES.length;i++) if (COURSES[i].name===name) return COURSES[i].id; return 'other'; }
+  // 依地區 → 縣市分組的 <option>
+  function courseOptions(sel, regionId, withOther) {
+    var html = '';
+    REGIONS.forEach(function (rg) {
+      if (regionId && regionId !== 'all' && rg.id !== regionId) return;
+      rg.counties.forEach(function (ct) {
+        var cs = COURSES.filter(function (c) { return c.county === ct; }); if (!cs.length) return;
+        html += '<optgroup label="'+rg.name+'・'+ct+'">' + cs.map(function (c) {
+          return '<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+c.full+'（'+c.district+'・'+c.holes+'洞）</option>'; }).join('') + '</optgroup>';
+      });
+    });
+    if (withOther) html += '<option value="other"'+(sel==='other'?' selected':'')+'>其他球場（自行輸入）</option>';
+    return html;
+  }
   var LEVELS = ['100+', '90~100', '80~90', '80以下'];
   var TAGS = ['新手友善', '女生友善', '可共乘', '早場', '打完聚餐', '認真打', '輕鬆打'];
   var WEEK = ['日','一','二','三','四','五','六'];
-  var KEY = 'fg_club_v1';
+  var KEY = 'fg_club_v2';
 
   function ymd(d) { return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2); }
   function addDays(n) { var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return d; }
-  function cById(id) { for (var i=0;i<COURSES.length;i++) if (COURSES[i].id===id) return COURSES[i]; return COURSES[COURSES.length-1]; }
+  function cById(id) { for (var i=0;i<COURSES.length;i++) if (COURSES[i].id===id) return COURSES[i]; return OTHER; }
+  // 球局／活動／貼文的球場（「其他球場」時用自行輸入的名稱）
+  function cOf(o) { var c = cById(o.course); return o.course==='other' && o.courseName ? { name:o.courseName, area:'', region:'' } : c; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function dateLabel(ds) { var d = new Date(ds+'T00:00:00'); var diff = Math.round((d - addDays(0))/86400000);
     return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）' + (diff===0?' 今天':diff===1?' 明天':''); }
@@ -183,21 +209,22 @@ textarea { resize:vertical; min-height:70px; }
     var R = function (o) { o.applicants = o.applicants || []; o.demo = true; return o; };
     return {
       rounds: [
-        R({ id:'r1', date:ymd(addDays(2)),  tee:'06:42', course:'kuohua',  size:4, members:['阿明','Jason'],        host:'阿明',  cost:3200, carpool:'北投旗艦店 05:40 出發，可載 2 人', level:'90~100', tags:['早場','可共乘','打完聚餐'], note:'平日早場，打完回台北吃早午餐' }),
-        R({ id:'r2', date:ymd(addDays(4)),  tee:'11:30', course:'tamsui',  size:4, members:['小美'],                host:'小美',  cost:3800, carpool:'',                         level:'100+',   tags:['新手友善','輕鬆打'],        note:'第三次下場，希望找有耐心的球友一起' }),
-        R({ id:'r3', date:nextDow(3,6),  tee:'07:15', course:'tunghwa', size:4, members:['老王','志豪','Kevin'], host:'老王',  cost:4500, carpool:'',                         level:'80~90',  tags:['認真打'],                   note:'週末好不容易訂到，缺一位，節奏偏快' }),
-        R({ id:'r4', date:nextDow(8,0),  tee:'12:10', course:'linkou',  size:4, members:['佩珊','Vivian'],      host:'佩珊',  cost:3500, carpool:'台北車站 10:30',           level:'90~100', tags:['女生友善','可共乘'],        note:'' }),
-        R({ id:'r5', date:ymd(addDays(13)), tee:'06:30', course:'kuohua',  size:4, members:['Eric'],                host:'Eric',  cost:3200, carpool:'',                         level:'80~90',  tags:['早場'],                     note:'' })
+        R({ id:'r1', date:ymd(addDays(2)),  tee:'06:42', course:cid('北投國華高爾夫俱樂部'),  size:4, members:['阿明','Jason'],        host:'阿明',  cost:3200, carpool:'北投旗艦店 05:40 出發，可載 2 人', level:'90~100', tags:['早場','可共乘','打完聚餐'], note:'平日早場，打完回台北吃早午餐' }),
+        R({ id:'r2', date:ymd(addDays(4)),  tee:'11:30', course:cid('臺灣高爾夫俱樂部'),  size:4, members:['小美'],                host:'小美',  cost:3800, carpool:'',                         level:'100+',   tags:['新手友善','輕鬆打'],        note:'第三次下場，希望找有耐心的球友一起' }),
+        R({ id:'r3', date:nextDow(3,6),  tee:'07:15', course:cid('東華高爾夫俱樂部'), size:4, members:['老王','志豪','Kevin'], host:'老王',  cost:4500, carpool:'',                         level:'80~90',  tags:['認真打'],                   note:'週末好不容易訂到，缺一位，節奏偏快' }),
+        R({ id:'r4', date:nextDow(8,0),  tee:'12:10', course:cid('林口高爾夫俱樂部'),  size:4, members:['佩珊','Vivian'],      host:'佩珊',  cost:3500, carpool:'台北車站 10:30',           level:'90~100', tags:['女生友善','可共乘'],        note:'' }),
+        R({ id:'r6', date:nextDow(10,6), tee:'08:20', course:cid('長庚高爾夫俱樂部'), size:4, members:['Amy','Jason'], host:'Amy', cost:4200, carpool:'北投旗艦店 06:50 出發', level:'90~100', tags:['可共乘','打完聚餐'], note:'桃園長庚，週末場' }),
+        R({ id:'r5', date:ymd(addDays(13)), tee:'06:30', course:cid('北投國華高爾夫俱樂部'),  size:4, members:['Eric'],                host:'Eric',  cost:3200, carpool:'',                         level:'80~90',  tags:['早場'],                     note:'' })
       ],
       events: [
-        { id:'e1', kind:'月例賽', title:'Friends Golf 月例賽・國華', date:ymd(addDays(16)), tee:'06:30 出發', course:'kuohua', cap:24, joined:['阿明','Kevin','老王','志豪','Eric','Jason','佩珊','Vivian','Amy','小美','Leo','Tina','Sam','Ivy'],
+        { id:'e1', kind:'月例賽', title:'Friends Golf 月例賽・國華', date:ymd(addDays(16)), tee:'06:30 出發', course:cid('北投國華高爾夫俱樂部'), cap:24, joined:['阿明','Kevin','老王','志豪','Eric','Jason','佩珊','Vivian','Amy','小美','Leo','Tina','Sam','Ivy'],
           fee:3600, desc:'旗艦店主辦。新新貝利亞計分、分組由店家依模擬器平均桿數安排。賽後頒獎聚餐（費用另計）。' },
-        { id:'e2', kind:'新手下場團', title:'教練陪打・第一次下場', date:ymd(addDays(23)), tee:'11:00', course:'tamsui', cap:8, joined:['小美','Vivian','Ivy'],
+        { id:'e2', kind:'新手下場團', title:'教練陪打・第一次下場', date:ymd(addDays(23)), tee:'11:00', course:cid('臺灣高爾夫俱樂部'), cap:8, joined:['小美','Vivian','Ivy'],
           fee:4800, desc:'模擬器平均 105 桿以上、還沒下過場的會員優先。教練全程陪打，教你球場禮儀與節奏，含教練費。' }
       ],
       posts: [
-        { id:'p1', who:'老王', date:ymd(addDays(-2)), course:'tunghwa', score:84, with:['志豪','Kevin','Eric'], text:'東華今天果嶺很快，三推兩次 😂 跟模擬器差最多的就是推桿，週三去店裡練推桿。', likes:['阿明','Kevin'] },
-        { id:'p2', who:'小美', date:ymd(addDays(-5)), course:'tamsui', score:112, with:['佩珊','Vivian'], text:'第二次下場！跟模擬器上練的一樣，開球終於沒有 OB 了，謝謝兩位學姊一路教 🙏', likes:['佩珊','Vivian','阿明','Amy'] }
+        { id:'p1', who:'老王', date:ymd(addDays(-2)), course:cid('東華高爾夫俱樂部'), score:84, with:['志豪','Kevin','Eric'], text:'東華今天果嶺很快，三推兩次 😂 跟模擬器差最多的就是推桿，週三去店裡練推桿。', likes:['阿明','Kevin'] },
+        { id:'p2', who:'小美', date:ymd(addDays(-5)), course:cid('臺灣高爾夫俱樂部'), score:112, with:['佩珊','Vivian'], text:'第二次下場！跟模擬器上練的一樣，開球終於沒有 OB 了，謝謝兩位學姊一路教 🙏', likes:['佩珊','Vivian','阿明','Amy'] }
       ]
     };
   }
@@ -213,7 +240,7 @@ textarea { resize:vertical; min-height:70px; }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
-  var ui = { tab:'rounds', course:'all', when:'all' };
+  var ui = { tab:'rounds', region:'all', course:'all', when:'all' };
   var app = document.getElementById('app');
   function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ t.classList.remove('show'); }, 2000); }
   function me() { return state.me.name; }
@@ -237,7 +264,7 @@ textarea { resize:vertical; min-height:70px; }
 
   // ───────── 揪球 ─────────
   function roundCard(r) {
-    var c = cById(r.course), open = r.size - r.members.length, mine = r.host === me();
+    var c = cOf(r), open = r.size - r.members.length, mine = r.host === me();
     var badge = mine ? '<span class="badge mine">我是主揪</span>'
       : inRound(r) ? '<span class="badge mine">已加入</span>'
       : applied(r) ? '<span class="badge pending">等待主揪確認</span>'
@@ -268,10 +295,11 @@ textarea { resize:vertical; min-height:70px; }
   }
 
   function renderRounds() {
-    var cp = '<button class="pill'+(ui.course==='all'?' on':'')+'" data-fcourse="all">全部球場</button>' +
-      COURSES.filter(function(c){return c.id!=='other';}).map(function(c){return '<button class="pill'+(ui.course===c.id?' on':'')+'" data-fcourse="'+c.id+'">'+c.short+'</button>';}).join('');
+    var cp = [{id:'all',name:'全部地區'}].concat(REGIONS).map(function(rg){return '<button class="pill'+(ui.region===rg.id?' on':'')+'" data-fregion="'+rg.id+'">'+rg.name+'</button>';}).join('');
+    var csel = '<div style="padding:8px 16px 0"><select id="fCourse"><option value="all">'+(ui.region==='all'?'全部球場':'此地區全部球場')+'</option>'+courseOptions(ui.course, ui.region, false)+'</select></div>';
     var wp = [['all','不限'],['weekday','平日'],['weekend','週末'],['mine','我的球局']].map(function(w){return '<button class="pill'+(ui.when===w[0]?' on':'')+'" data-fwhen="'+w[0]+'">'+w[1]+'</button>';}).join('');
     var rs = state.data.rounds.filter(function (r) {
+      if (ui.region!=='all' && cOf(r).region!==ui.region) return false;
       if (ui.course!=='all' && r.course!==ui.course) return false;
       if (ui.when==='weekday' && isWeekend(r.date)) return false;
       if (ui.when==='weekend' && !isWeekend(r.date)) return false;
@@ -279,7 +307,7 @@ textarea { resize:vertical; min-height:70px; }
       return true;
     }).sort(function(a,b){ return (a.date+a.tee).localeCompare(b.date+b.tee); });
     return '<section class="hero"><h1>店裡的球友，<br><em>一起去下場</em></h1><p>會員把訂到的空位分享出來，申請後由主揪確認。球局、費用、共乘都在這裡說清楚。</p></section>' +
-      '<div class="filters">'+cp+'</div><div class="filters" style="padding-top:6px">'+wp+'</div>' +
+      '<div class="filters">'+cp+'</div>'+csel+'<div class="filters" style="padding-top:8px">'+wp+'</div>' +
       '<div class="list">'+(rs.length?rs.map(roundCard).join(''):'<div class="empty">目前沒有符合的球局<br><button class="btn btn-gold" style="margin:12px auto 0;max-width:200px" data-go="create">我有空位，來揪人</button></div>')+'</div>';
   }
 
@@ -287,9 +315,9 @@ textarea { resize:vertical; min-height:70px; }
   function renderEvents() {
     return '<section class="hero"><h1>店家主辦，<br><em>每月一起下場</em></h1><p>旗艦店每月固定辦活動。第一次下場、或還不認識其他球友，從這裡開始最輕鬆。</p></section>' +
       '<div class="list">' + state.data.events.map(function (e) {
-        var c = cById(e.course), n = e.joined.length, on = e.joined.indexOf(me()) >= 0, full = n >= e.cap;
+        var c = cOf(e), n = e.joined.length, on = e.joined.indexOf(me()) >= 0, full = n >= e.cap;
         return '<article class="event"><div class="kind">'+esc(e.kind)+'</div><h3>'+esc(e.title)+'</h3>' +
-          '<p>📅 '+dateLabel(e.date)+' '+esc(e.tee)+'<br>⛳ '+esc(c.name)+'（'+esc(c.area)+'）<br>💰 每人 NT$'+e.fee.toLocaleString()+'</p>' +
+          '<p>📅 '+dateLabel(e.date)+' '+esc(e.tee)+'<br>⛳ '+esc(c.name)+(c.area?'（'+esc(c.area)+'）':'')+'<br>💰 每人 NT$'+e.fee.toLocaleString()+'</p>' +
           '<p style="margin-top:8px">'+esc(e.desc)+'</p>' +
           '<div class="bar"><i style="width:'+Math.min(100,n/e.cap*100)+'%"></i></div><div class="bar-l"><span>已報名 '+n+' / '+e.cap+' 人</span><span>'+(full?'額滿':'剩 '+(e.cap-n)+' 位')+'</span></div>' +
           '<div class="actions">'+(on?'<button class="btn btn-red" data-eleave="'+e.id+'">取消報名</button>':'<button class="btn btn-gold" data-ejoin="'+e.id+'" '+(full?'disabled':'')+'>'+(full?'已額滿':'我要報名')+'</button>')+'</div></article>';
@@ -301,7 +329,7 @@ textarea { resize:vertical; min-height:70px; }
     var posts = state.data.posts.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
     return '<section class="hero"><h1>球友圈</h1><p>下場回來分享成績與心得，標記一起打的球友。</p></section>' +
       '<div class="list"><button class="btn btn-ghost" data-compose>＋ 分享我的下場紀錄</button>' + posts.map(function (p) {
-        var c = cById(p.course), liked = p.likes.indexOf(me()) >= 0;
+        var c = cOf(p), liked = p.likes.indexOf(me()) >= 0;
         return '<article class="card"><div class="post-head"><div class="av'+(p.who===me()?' gold':'')+'">'+esc(p.who.charAt(0))+'</div>' +
           '<div class="nm">'+esc(p.who)+'<small>'+dateLabel(p.date)+' · '+esc(c.name)+'</small></div>' +
           '<div class="score"><b>'+p.score+'</b><span>桿</span></div></div>' +
@@ -312,15 +340,16 @@ textarea { resize:vertical; min-height:70px; }
   }
 
   // ───────── 揪人（開局）─────────
-  var draft = { course:'kuohua', date:ymd(addDays(7)), tee:'07:00', have:2, cost:3500, carpool:'', level:'', tags:[], note:'' };
+  var draft = { course:cid('北投國華高爾夫俱樂部'), courseName:'', date:ymd(addDays(7)), tee:'07:00', have:2, cost:3500, carpool:'', level:'', tags:[], note:'' };
   function renderCreate() {
-    var cOpts = COURSES.map(function(c){return '<option value="'+c.id+'"'+(c.id===draft.course?' selected':'')+'>'+c.name+(c.area?'（'+c.area+'）':'')+'</option>';}).join('');
+    var cOpts = courseOptions(draft.course, 'all', true);
     var dOpts = ''; for (var i=1;i<=30;i++){ var k=ymd(addDays(i)); dOpts += '<option value="'+k+'"'+(k===draft.date?' selected':'')+'>'+dateLabel(k)+'</option>'; }
     function seg(name, arr, cur, fmt) { return '<div class="seg">'+arr.map(function(x){return '<button type="button" class="'+(String(x)===String(cur)?'on':'')+'" data-seg="'+name+'" data-val="'+x+'">'+(fmt?fmt(x):x)+'</button>';}).join('')+'</div>'; }
     var tagBtns = '<div class="seg">'+TAGS.filter(function(t){return t!=='可共乘';}).map(function(t){return '<button type="button" class="'+(draft.tags.indexOf(t)>=0?'on':'')+'" data-tag="'+t+'">#'+t+'</button>';}).join('')+'</div>';
     return '<section class="hero"><h1>訂到球場了？<br><em>把空位分享給球友</em></h1><p>只有 Friends Golf 會員看得到。申請的人由你確認後才會加入。</p></section>' +
       '<form class="form" id="createForm">' +
-      '<div class="field"><label>球場</label><select name="course">'+cOpts+'</select></div>' +
+      '<div class="field"><label>球場（依地區・縣市分類）</label><select name="course">'+cOpts+'</select></div>' +
+      (draft.course==='other' ? '<div class="field"><label>球場名稱</label><input name="courseName" maxlength="20" required placeholder="輸入球場名稱" value="'+esc(draft.courseName)+'"></div>' : '') +
       '<div class="grid2"><div class="field"><label>日期</label><select name="date">'+dOpts+'</select></div><div class="field"><label>開球時間</label><input name="tee" type="time" value="'+draft.tee+'"></div></div>' +
       '<div class="field"><label>目前已確定幾人（含自己）</label>'+seg('have',[1,2,3],draft.have,function(x){return x+' 人 · 缺 '+(4-x);})+'</div>' +
       '<div class="field"><label>每人預估費用（果嶺＋桿弟＋球車）</label><input name="cost" type="number" inputmode="numeric" min="0" step="100" value="'+draft.cost+'"></div>' +
@@ -364,7 +393,7 @@ textarea { resize:vertical; min-height:70px; }
   bg.addEventListener('click', function (e) { if (e.target === bg) closeSheet(); });
 
   function detail(r) {
-    var c = cById(r.course), open = r.size - r.members.length, can = !inRound(r) && !applied(r) && open > 0 && r.host !== me();
+    var c = cOf(r), open = r.size - r.members.length, can = !inRound(r) && !applied(r) && open > 0 && r.host !== me();
     var lvWarn = r.level && r.level !== levelOf(state.me.avg) ? '<br>⚠️ 主揪希望程度 <b>'+esc(r.level)+'</b>，你的模擬器平均為 '+state.me.avg+' 桿。' : '';
     openSheet('<h3>'+esc(c.name)+'</h3><p class="sub">'+dateLabel(r.date)+' · 開球 '+r.tee+'</p>' +
       '<div class="kv"><span>同組球友</span><b>'+r.members.map(function(m){return esc(m)+'（'+avgOf(m)+'）';}).join('、')+'</b></div>' +
@@ -377,16 +406,16 @@ textarea { resize:vertical; min-height:70px; }
   }
 
   function compose() {
-    var cOpts = COURSES.map(function(c){return '<option value="'+c.id+'">'+c.name+'</option>';}).join('');
+    var cOpts = courseOptions(cid('北投國華高爾夫俱樂部'), 'all', false);
     openSheet('<h3>分享下場紀錄</h3><p class="sub">球友圈只有會員看得到</p><form id="postForm" class="form" style="padding:0">' +
-      '<div class="grid2"><div class="field"><label>球場</label><select name="course">'+cOpts+'</select></div><div class="field"><label>桿數</label><input name="score" type="number" inputmode="numeric" min="50" max="160" required placeholder="例：95"></div></div>' +
+      '<div class="field"><label>球場</label><select name="course">'+cOpts+'</select></div><div class="field"><label>桿數</label><input name="score" type="number" inputmode="numeric" min="50" max="160" required placeholder="例：95"></div>' +
       '<div class="field"><label>同組球友（用空格分隔）</label><input name="with" placeholder="例：阿明 Kevin"></div>' +
       '<div class="field"><label>心得</label><textarea name="text" maxlength="200" required placeholder="今天打得如何？"></textarea></div>' +
       '<div class="actions"><button type="button" class="btn btn-ghost" data-close>取消</button><button class="btn btn-gold" type="submit">發佈</button></div></form>');
   }
 
   function shareLine(r) {
-    var c = cById(r.course), open = r.size - r.members.length;
+    var c = cOf(r), open = r.size - r.members.length;
     var text = '⛳ Friends Golf 球友會揪球\n' + dateLabel(r.date) + ' ' + r.tee + '｜' + c.name + '\n每人約 NT$' + r.cost.toLocaleString() +
       (r.carpool ? '｜共乘：' + r.carpool : '') + '\n還缺 ' + open + ' 位，會員請點 👉 ' + location.href.split('#')[0] + '#r=' + r.id;
     window.open('https://line.me/R/msg/text/?' + encodeURIComponent(text), '_blank');
@@ -401,7 +430,7 @@ textarea { resize:vertical; min-height:70px; }
     var t = e.target.closest('button,[data-close]'); if (!t) return;
     var d = t.dataset;
     if (d.tab || d.go) { ui.tab = d.tab || d.go; render(); window.scrollTo(0,0); }
-    else if (d.fcourse) { ui.course = d.fcourse; render(); }
+    else if (d.fregion) { ui.region = d.fregion; ui.course = 'all'; render(); }
     else if (d.fwhen) { ui.when = d.fwhen; render(); }
     else if (d.detail) detail(findR(d.detail));
     else if (d.apply) { var r = findR(d.apply); if (r.applicants.indexOf(me())<0) r.applicants.push(me()); closeSheet(); rerender(); toast('已送出申請，主揪確認後會 LINE 通知你'); }
@@ -427,9 +456,14 @@ textarea { resize:vertical; min-height:70px; }
 
   function syncDraft() {
     var f = document.getElementById('createForm'); if (!f) return;
-    draft.course = f.course.value; draft.date = f.date.value; draft.tee = f.tee.value || draft.tee;
+    draft.course = f.course.value; if (f.courseName) draft.courseName = f.courseName.value; draft.date = f.date.value; draft.tee = f.tee.value || draft.tee;
     draft.cost = Math.max(0, Number(f.cost.value) || 0); draft.carpool = f.carpool.value; draft.note = f.note.value;
   }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'fCourse') { ui.course = e.target.value; render(); }
+    else if (e.target.name === 'course' && e.target.form && e.target.form.id === 'createForm') { syncDraft(); render(); }
+  });
 
   document.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -441,11 +475,11 @@ textarea { resize:vertical; min-height:70px; }
       syncDraft();
       var members = [me()]; for (var i=1;i<draft.have;i++) members.push('同行友人'+i);
       var tags = draft.tags.slice(); if (draft.carpool.trim()) tags.push('可共乘');
-      var r = { id:'u'+Date.now(), date:draft.date, tee:draft.tee, course:draft.course, size:4, members:members, host:me(),
+      var r = { id:'u'+Date.now(), date:draft.date, tee:draft.tee, course:draft.course, courseName:draft.course==='other' ? (draft.courseName.trim()||'其他球場') : '', size:4, members:members, host:me(),
                 cost:draft.cost, carpool:draft.carpool.trim(), level:draft.level, tags:tags, note:draft.note.trim(), applicants:['Kevin'] };
       state.data.rounds.push(r);
       draft.tags = []; draft.note = ''; draft.carpool = '';
-      ui.tab = 'rounds'; ui.course = 'all'; ui.when = 'mine'; rerender(); window.scrollTo(0,0);
+      ui.tab = 'rounds'; ui.region = 'all'; ui.course = 'all'; ui.when = 'mine'; rerender(); window.scrollTo(0,0);
       toast('已發佈！示範：Kevin 送出了申請，請到卡片上確認');
     } else if (f.id === 'postForm') {
       state.data.posts.push({ id:'p'+Date.now(), who:me(), date:ymd(addDays(0)), course:f.course.value, score:Number(f.score.value),
