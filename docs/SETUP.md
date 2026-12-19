@@ -25,7 +25,7 @@
 ## 1. Supabase (DB + 서버)
 
 1. https://supabase.com 에서 가입한 뒤 **New project**를 만듭니다. 리전은 **Northeast Asia (Tokyo)** 또는 Singapore를 권장합니다.
-2. 왼쪽 메뉴 **SQL Editor**에서 `supabase/migrations/001_init.sql` 내용을 붙여넣고 **Run**을 누릅니다.
+2. 왼쪽 메뉴 **SQL Editor**에서 `supabase/migrations/001_init.sql` → `002_manner.sql` 순서로 내용을 붙여넣고 각각 **Run**을 누릅니다.
 3. 터미널에서 Supabase CLI로 함수를 배포합니다. CLI 설치: https://supabase.com/docs/guides/cli
    ```bash
    supabase login
@@ -96,6 +96,22 @@ https://developers.line.biz/console/ 에서 진행합니다. 공식계정과 같
 - 매장 카운터에 QR코드(같은 주소)를 비치합니다.
 - 회원이 球局을 만들고 **分享到 LINE**을 누르면 단톡방에 링크가 공유됩니다. 링크를 누른 회원에게는 해당 球局이 바로 열립니다.
 
+## 매너온도(球品溫度) 정책
+
+36.5°에서 시작하고, 범위는 0~99.9°입니다.
+
+| 상황 | 변동 |
+|---|---|
+| 球局 한 번 완주 (노쇼 신고 없음) | +0.5 |
+| 같은 조 회원의 好評 (라운드 후 7일 이내, 1인 1회) | +0.2 |
+| 참가 확정 후 티오프 48시간 이내 이탈 | −3 |
+| 주최자가 티오프 48시간 이내 球局 취소 | −3 |
+| 노쇼 (주최자가 라운드 후 3일 이내 신고) | −5, 해당 라운드 완주 점수 회수 |
+
+- **30° 미만:** 신청과 球局 만들기가 정지됩니다. 매장에서 확인한 뒤 店家管理 회원표의 「溫度」 칸에서 값을 수정하면 풀립니다.
+- **감점 없음:** 48시간 전 이탈, 신청 대기 중 취소, 거절당한 경우는 감점하지 않습니다.
+- **기록:** 모든 변동은 `manner_log` 테이블에 남습니다. 오신고 등은 관리자가 수정합니다.
+
 ## 알림이 가는 경우 (LINE 푸시)
 
 | 상황 | 받는 사람 |
@@ -105,6 +121,7 @@ https://developers.line.biz/console/ 에서 진행합니다. 공식계정과 같
 | 참가자가 球局에서 나감 | 주최자 |
 | 주최자가 球局 취소 | 참가 확정된 회원 전원 |
 | 활동(이벤트) 신청 | 신청자 본인(확인 메시지) |
+| 노쇼 신고 | 신고된 회원 |
 
 ## 파일 구조
 
@@ -112,7 +129,8 @@ https://developers.line.biz/console/ 에서 진행합니다. 공식계정과 같
 |---|---|
 | `app/index.html`, `app.js`, `style.css` | 웹앱 화면 |
 | `app/config.js` | LIFF ID / API 주소 (비어 있으면 데모 모드) |
-| `app/courses.js` | 대만 전국 57개 운영 중 골프장, 지역·현별 분류 |
+| `app/courses.js` | 대만 전국 55개 운영 중 골프장(군 골프장 제외), 지역·현별 분류 |
 | `app/mock.js` | 데모 모드용 가짜 서버 |
 | `supabase/migrations/001_init.sql` | DB 테이블 |
+| `supabase/migrations/002_manner.sql` | 매너온도(球品溫度) 기록·계산 |
 | `supabase/functions/api/index.ts` | 서버 API (LINE 토큰 검증, 푸시 알림) |

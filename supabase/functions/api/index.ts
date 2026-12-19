@@ -49,6 +49,12 @@ function normPhone(v: unknown): string {
   if (!/^09\d{8}$/.test(d)) fail("bad_phone");
   return d;
 }
+function addDaysTW(n: number): string {
+  return new Date(Date.parse(todayTW() + "T00:00:00Z") + n * 86400_000).toISOString().slice(0, 10);
+}
+function hoursUntil(r: { play_date: string; tee_time: string }): number {
+  return (Date.parse(`${r.play_date}T${String(r.tee_time).slice(0, 5)}:00+08:00`) - Date.now()) / 3600_000;
+}
 function isDate(v: string) { return /^\d{4}-\d{2}-\d{2}$/.test(v); }
 function mdLabel(d: string) { const [, m, day] = d.split("-"); return `${+m}/${+day}`; }
 async function q<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
@@ -83,6 +89,63 @@ async function push(to: string | null | undefined, text: string) {
   } catch (e) { console.warn("push error", e); }
 }
 
+// ───────── 球品溫度 ─────────
+// 規則見 supabase/migrations/002_manner.sql
+const MANNER = { completed: 0.5, praise: 0.2, late_leave: -3, late_cancel: -3, noshow: -5, min_to_play: 30 };
+async function manner(member: string, round: string | null, reason: string, delta: number): Promise<boolean> {
+  return await q(db.rpc("apply_manner", { p_member: member, p_round: round, p_reason: reason, p_delta: delta })) as boolean;
+}
+function checkManner(me: Member) { if (Number(me.manner) < MANNER.min_to_play) fail("low_manner", 403); }
+
+// 打完的球局自動 +0.5（被回報放鳥的不算）；會員打開球友會時補算
+async function awardCompleted(me: Member, today: string) {
+  const past = await q(db.from("round_members").select("round_id, rounds!inner(status, play_date)")
+    .eq("member_id", me.id).eq("status", "accepted").eq("rounds.status", "open").lt("rounds.play_date", today).limit(300)) as any[];
+  if (!past.length) return;
+  const logs = await q(db.from("manner_log").select("round_id, reason").eq("member_id", me.id)
+    .in("reason", ["completed", "noshow"]).in("round_id", past.map((x) => x.round_id))) as any[];
+  const done = new Set(logs.map((l) => l.round_id));
+  let changed = false;
+  for (const x of past) if (!done.has(x.round_id)) changed = (await manner(me.id, x.round_id, "completed", MANNER.completed)) || changed;
+  if (changed) {
+    const m = await q(db.from("members").select("manner").eq("id", me.id).single()) as any;
+    me.manner = Number(m.manner);
+  }
+}
+
+// 最近 7 天打完的球局：可以給同組球友好評、主揪可回報放鳥
+async function pastRounds(me: Member, today: string) {
+  const mine = await q(db.from("round_members").select("round_id, rounds!inner(status, play_date)")
+    .eq("member_id", me.id).eq("status", "accepted").eq("rounds.status", "open")
+    .lt("rounds.play_date", today).gte("rounds.play_date", addDaysTW(-7))) as any[];
+  if (!mine.length) return [];
+  const ids = mine.map((x) => x.round_id);
+  const [rounds, logs] = await Promise.all([
+    q(db.from("rounds").select("id, host_id, course_name, play_date, tee_time, round_members(status, member:members(id, nickname, sim_avg))")
+      .in("id", ids).order("play_date", { ascending: false })),
+    q(db.from("manner_log").select("round_id, member_id, reason").in("round_id", ids).in("reason", ["praise:" + me.id, "noshow"])),
+  ]) as any[][];
+  const reportFrom = addDaysTW(-3);
+  return rounds.map((r) => ({
+    id: r.id, host_id: r.host_id, course_name: r.course_name, play_date: r.play_date, tee_time: String(r.tee_time).slice(0, 5),
+    members: r.round_members.filter((m: any) => m.status === "accepted").map((m: any) => m.member),
+    praised: logs.filter((l) => l.round_id === r.id && l.reason !== "noshow").map((l) => l.member_id),
+    noshow: logs.filter((l) => l.round_id === r.id && l.reason === "noshow").map((l) => l.member_id),
+    can_report: r.host_id === me.id && r.play_date >= reportFrom,
+  }));
+}
+
+async function pastRound(me: Member, roundId: string, days: number) {
+  const r = await q(db.from("rounds").select("id, host_id, play_date, status, round_members(member_id, status)")
+    .eq("id", str(roundId, 64)).maybeSingle()) as any;
+  if (!r || r.status !== "open") fail("round_not_found", 404);
+  const today = todayTW();
+  if (!(r.play_date < today && r.play_date >= addDaysTW(-days))) fail("not_reviewable");
+  const acc = (id: string) => r.round_members.some((m: any) => m.member_id === id && m.status === "accepted");
+  if (!acc(me.id)) fail("forbidden", 403);
+  return { r, acc };
+}
+
 // ───────── 資料讀取 ─────────
 async function memberByLine(sub: string): Promise<Member | null> {
   return await q(db.from("members").select("*").eq("line_user_id", sub).maybeSingle());
@@ -99,8 +162,9 @@ function seatsLeft(r: any) { return r.size - r.companions - accepted(r).length; 
 
 async function feed(me: Member) {
   const today = todayTW();
+  await awardCompleted(me, today);
   const pub = "id, nickname, sim_avg";
-  const [rounds, events, posts, played] = await Promise.all([
+  const [rounds, events, posts, played, past] = await Promise.all([
     q(db.from("rounds").select(`*, round_members(member_id, status, member:members(${pub}))`)
       .eq("status", "open").gte("play_date", today).order("play_date").order("tee_time").limit(200)),
     q(db.from("events").select(`*, event_signups(member:members(id, nickname))`)
@@ -109,11 +173,13 @@ async function feed(me: Member) {
       .order("created_at", { ascending: false }).limit(50)),
     db.from("round_members").select("round_id, rounds!inner(play_date)", { count: "exact", head: true })
       .eq("member_id", me.id).eq("status", "accepted").lt("rounds.play_date", today),
+    pastRounds(me, today),
   ]);
   const mine = (me.is_admin);
   return {
     me: { id: me.id, nickname: me.nickname, sim_avg: me.sim_avg, manner: Number(me.manner), is_admin: me.is_admin,
-          rounds_played: played.count ?? 0 },
+          rounds_played: played.count ?? 0, manner_min: MANNER.min_to_play },
+    past_rounds: past,
     rounds: (rounds as any[]).map((r) => ({
       id: r.id, host_id: r.host_id, course_id: r.course_id, course_name: r.course_name, play_date: r.play_date,
       tee_time: String(r.tee_time).slice(0, 5), size: r.size, companions: r.companions, cost: r.cost,
@@ -150,6 +216,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
   },
 
   async create_round({ me, p }) {
+    checkManner(me);
     const play_date = str(p.play_date, 10), tee_time = str(p.tee_time, 5);
     if (!isDate(play_date) || play_date < todayTW()) fail("bad_date");
     if (!/^\d{2}:\d{2}$/.test(tee_time)) fail("bad_time");
@@ -167,6 +234,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
   },
 
   async apply({ me, p }) {
+    checkManner(me);
     const r = await getRound(p.round_id as string);
     if (r.host_id === me.id) fail("is_host");
     const cur = r.round_members.find((m: any) => m.member_id === me.id);
@@ -186,21 +254,26 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
   async leave({ me, p }) {
     const r = await getRound(p.round_id as string);
     if (r.host_id === me.id) fail("is_host");
+    const wasIn = r.round_members.some((m: any) => m.member_id === me.id && m.status === "accepted");
     await q(db.from("round_members").delete().eq("round_id", r.id).eq("member_id", me.id));
+    const late = wasIn && hoursUntil(r) < 48;
+    if (late) await manner(me.id, r.id, "late_leave", MANNER.late_leave);
     const host = r.round_members.find((m: any) => m.member_id === r.host_id)?.member;
     await push(host?.line_user_id, `【球友會】${me.nickname} 退出了 ${mdLabel(r.play_date)} ${r.course_name} 的球局，目前多出空位。`);
-    return { ok: true };
+    return { ok: true, manner_delta: late ? MANNER.late_leave : 0 };
   },
 
   async cancel({ me, p }) {
     const r = await getRound(p.round_id as string);
     if (r.host_id !== me.id && !me.is_admin) fail("forbidden", 403);
     await q(db.from("rounds").update({ status: "cancelled" }).eq("id", r.id));
+    const late = r.host_id === me.id && hoursUntil(r) < 48;
+    if (late) await manner(me.id, r.id, "late_cancel", MANNER.late_cancel);
     for (const m of r.round_members) {
       if (m.member_id !== r.host_id && m.status !== "declined")
         await push(m.member?.line_user_id, `【球友會】${mdLabel(r.play_date)} ${r.course_name} 的球局已由主揪取消。`);
     }
-    return { ok: true };
+    return { ok: true, manner_delta: late ? MANNER.late_cancel : 0 };
   },
 
   async decide({ me, p }) {
@@ -253,6 +326,30 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
     return { ok: true };
   },
 
+  // 同組球友好評：打完 7 天內，每人每場一次 +0.2
+  async praise({ me, p }) {
+    const { r, acc } = await pastRound(me, p.round_id as string, 7);
+    const target = str(p.member_id, 64);
+    if (target === me.id || !acc(target)) fail("forbidden", 403);
+    await manner(target, r.id, "praise:" + me.id, MANNER.praise);
+    return { ok: true };
+  },
+
+  // 主揪回報放鳥：打完 3 天內，−5 並收回完成分
+  async report_noshow({ me, p }) {
+    const { r, acc } = await pastRound(me, p.round_id as string, 3);
+    if (r.host_id !== me.id) fail("forbidden", 403);
+    const target = str(p.member_id, 64);
+    if (target === me.id || !acc(target)) fail("forbidden", 403);
+    if (await manner(target, r.id, "noshow", MANNER.noshow)) {
+      const got = await q(db.from("manner_log").select("id").eq("member_id", target).eq("round_id", r.id).eq("reason", "completed").maybeSingle());
+      if (got) await manner(target, r.id, "completed_revoke", -MANNER.completed);
+      const t = await q(db.from("members").select("line_user_id").eq("id", target).single()) as any;
+      await push(t.line_user_id, `【球友會】主揪回報你未出席 ${mdLabel(r.play_date)} 的球局，球品溫度 −5°。如有誤會請聯絡店家。`);
+    }
+    return { ok: true };
+  },
+
   // ───── 管理員 ─────
   async admin_members({ me }) {
     if (!me.is_admin) fail("forbidden", 403);
@@ -264,9 +361,15 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
     if (!me.is_admin) fail("forbidden", 403);
     const patch: Record<string, unknown> = {};
     if (p.sim_avg !== undefined) patch.sim_avg = p.sim_avg === null || p.sim_avg === "" ? null : int(p.sim_avg, 50, 160, "sim_avg");
-    if (p.manner !== undefined) patch.manner = Number(p.manner);
+    if (p.manner !== undefined) {
+      const target = await q(db.from("members").select("manner").eq("id", str(p.member_id, 64)).single()) as any;
+      const next = Math.round(Math.min(99.9, Math.max(0, Number(p.manner))) * 10) / 10;
+      if (!Number.isFinite(next)) fail("bad_manner");
+      const delta = Math.round((next - Number(target.manner)) * 10) / 10;
+      if (delta) await manner(str(p.member_id, 64), null, "admin", delta);
+    }
     if (typeof p.is_admin === "boolean") patch.is_admin = p.is_admin;
-    await q(db.from("members").update(patch).eq("id", str(p.member_id, 64)));
+    if (Object.keys(patch).length) await q(db.from("members").update(patch).eq("id", str(p.member_id, 64)));
     return { ok: true };
   },
 

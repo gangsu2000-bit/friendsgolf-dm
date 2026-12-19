@@ -22,7 +22,7 @@ create table members (
 create table rounds (
   id          uuid primary key default gen_random_uuid(),
   host_id     uuid not null references members(id) on delete cascade,
-  course_id   text not null,                       -- 前端球場清單的 id（c1~c57）或 'other'
+  course_id   text not null,                       -- 前端球場清單的 id（c1~c55）或 'other'
   course_name text not null,
   play_date   date not null,
   tee_time    time not null,

@@ -14,6 +14,8 @@
     round_not_found: '球局已取消或不存在。', event_not_found: '活動已結束或不存在。',
     invalid_token: '登入已過期，請重新開啟。', not_registered: '請先完成會員驗證。',
     forbidden: '沒有權限。', bad_date: '日期不正確。', bad_time: '時間不正確。', bad_score: '桿數不正確。',
+    low_manner: '球品溫度低於 30°，暫時無法申請或揪球，請洽 Friends Golf 櫃台。',
+    not_reviewable: '已超過可評價的期間。',
     bad_body: '請輸入內容。', bad_course: '請選擇球場。', bad_title: '請輸入活動名稱。', bad_cap: '名額不正確。'
   };
 
@@ -178,7 +180,7 @@
       '<div class="field"><label>希望程度（模擬器平均桿數）</label>' + seg('level', [''].concat(LEVELS), draft.level, function (x) { return x || '不限'; }) + '</div>' +
       '<div class="field"><label>球局氣氛（最多 3 個）</label><div class="seg">' + TAGS.map(function (t) { return '<button type="button" class="' + (draft.tags.indexOf(t) >= 0 ? 'on' : '') + '" data-tag="' + t + '">#' + t + '</button>'; }).join('') + '</div></div>' +
       '<div class="field"><label>給球友的話（選填）</label><textarea name="note" maxlength="120" placeholder="例：平日早場，打完回台北吃早午餐">' + esc(draft.note) + '</textarea></div>' +
-      '<div class="rules">費用由球友在球場各自支付，平台不經手金流。<br>開球 <b>48 小時</b>內退出或未到，球品溫度 −3°。</div>' +
+      '<div class="rules">費用由球友在球場各自支付，平台不經手金流。<br>開球 <b>48 小時</b>內取消球局，主揪球品溫度 −3°。<a href="#" data-mrules>球品溫度規則</a></div>' +
       '<button class="btn btn-gold" type="submit">發佈球局</button></form>';
   }
   function syncDraft() {
@@ -194,14 +196,40 @@
     var evs = data.events.filter(function (e) { return e.signups.some(function (s) { return s.id === m.id; }); });
     return '<div class="profile"><div class="top-row"><div class="avatar">' + esc((m.nickname || '?').charAt(0)) + '</div><div><div class="nm">' + esc(m.nickname) + ' <button class="btn-sm btn-ghost btn" style="display:inline-block;padding:3px 8px;font-size:11px" data-rename>改暱稱</button></div>' +
       '<div class="meta">Friends Golf 北投旗艦店會員 · 程度 ' + levelOf(m.sim_avg) + '</div></div></div>' +
-      '<div class="stats"><div class="stat"><b>' + (m.sim_avg || '—') + '</b><span>模擬器平均桿數</span></div><div class="stat"><b>' + m.rounds_played + '</b><span>球友會下場次數</span></div><div class="stat"><b>' + Number(m.manner).toFixed(1) + '°</b><span>球品溫度</span></div></div>' +
-      '<p class="sim-note">※ 模擬器平均桿數由店家依旗艦店模擬器紀錄登錄' + (m.sim_avg ? '' : '，尚未登錄的請洽櫃台') + '。球品溫度由同場球友互評，放鳥一次 −3°。</p></div>' +
+      '<div class="stats"><div class="stat"><b>' + (m.sim_avg || '—') + '</b><span>模擬器平均桿數</span></div><div class="stat"><b>' + m.rounds_played + '</b><span>球友會下場次數</span></div><button class="stat" data-mrules style="border:0;font:inherit;color:inherit;cursor:pointer"><b>' + Number(m.manner).toFixed(1) + '°</b><span>球品溫度 ⓘ</span></button></div>' +
+      '<p class="sim-note">※ 模擬器平均桿數由店家依旗艦店模擬器紀錄登錄' + (m.sim_avg ? '' : '，尚未登錄的請洽櫃台') + '。球品溫度：打完一場 +0.5、同組好評 +0.2、48 小時內退出 −3、放鳥 −5，點上方數字看完整規則。</p></div>' +
+      (Number(m.manner) < m.manner_min ? '<div class="err-box" style="margin:0 16px 8px">球品溫度低於 ' + m.manner_min + '°，暫時無法申請或揪球。請洽 Friends Golf 櫃台。</div>' : '') +
+      renderPast() +
       '<div class="section-t">我的球局</div><div class="list">' + (mine.length ? mine.map(roundCard).join('') : '<div class="empty">還沒有球局<br><button class="btn btn-gold" style="margin:12px auto 0;max-width:200px" data-go="rounds">去找球局</button></div>') + '</div>' +
       (evs.length ? '<div class="section-t">已報名活動</div><div class="list">' + evs.map(function (e) { return '<div class="card"><div class="when">' + dateLabel(e.event_date) + '</div><div class="course">' + esc(e.title) + '</div></div>'; }).join('') + '</div>' : '') +
       (m.is_admin ? '<div class="section-t">店家管理</div><div class="list"><button class="btn btn-gold" data-go="admin">開啟管理頁（活動・會員）</button></div>' : '') +
       '<div class="list"><a class="btn btn-line" href="https://line.me/R/ti/p/@005viumy" target="_blank" rel="noopener">LINE 聯絡 Friends Golf</a>' +
       (LIVE ? '' : '<button class="btn btn-ghost" data-reset>重設示範資料</button>') + '</div>' +
       (LIVE ? '' : '<p class="demo">※ 示範模式：資料只存在本機瀏覽器。示範帳號預設為店家管理員。</p>');
+  }
+
+  function renderPast() {
+    var ps = data.past_rounds || []; if (!ps.length) return '';
+    return '<div class="section-t">最近打完的球局 · 給球友好評</div><div class="list">' + ps.map(function (r) {
+      return '<div class="card"><div class="when">' + dateLabel(r.play_date) + ' · ' + esc(r.tee_time) + '</div><div class="course">' + esc(r.course_name) + '</div>' +
+        r.members.filter(function (x) { return x.id !== myId(); }).map(function (x) {
+          var praised = r.praised.indexOf(x.id) >= 0, ns = r.noshow.indexOf(x.id) >= 0;
+          return '<div class="appl"><div class="av">' + esc((x.nickname || '?').charAt(0)) + '</div><div class="meta">' + esc(x.nickname) + (x.id === r.host_id ? '<small>主揪</small>' : '') + '</div>' +
+            (ns ? '<span class="badge full">已回報放鳥</span>' :
+              '<button class="btn btn-sm ' + (praised ? 'btn-ghost' : 'btn-gold') + '" data-praise="' + r.id + '|' + x.id + '" ' + (praised ? 'disabled' : '') + '>' + (praised ? '已好評' : '👍 好評') + '</button>' +
+              (r.can_report ? '<button class="btn btn-sm btn-red" data-noshow="' + r.id + '|' + x.id + '|' + esc(x.nickname) + '">放鳥</button>' : '')) + '</div>';
+        }).join('') + '</div>';
+    }).join('') + '<p class="hint" style="margin:0 4px">好評可在打完 7 天內給，每人每場一次。主揪可在打完 3 天內回報沒出現的球友。</p></div>';
+  }
+  function mannerRules() {
+    openSheet('<h3>球品溫度規則</h3><p class="sub">讓大家放心約球的信用分數。從 36.5° 開始，範圍 0 ~ 99.9°。</p>' +
+      '<div class="kv"><span>打完一場球局</span><b style="color:var(--gold)">+0.5°</b></div>' +
+      '<div class="kv"><span>同組球友給好評（每人每場一次）</span><b style="color:var(--gold)">+0.2°</b></div>' +
+      '<div class="kv"><span>已確定加入，開球前 48 小時內退出</span><b>−3°</b></div>' +
+      '<div class="kv"><span>主揪在開球前 48 小時內取消球局</span><b>−3°</b></div>' +
+      '<div class="kv"><span>放鳥（主揪於打完 3 天內回報）</span><b>−5°，該場完成分不計</b></div>' +
+      '<div class="rules" style="margin:14px 0">低於 <b>30°</b> 時暫停申請與揪球，請到櫃台由店家確認後恢復。<br>48 小時前退出、申請中取消、被婉拒都不扣分。<br>如有誤報（例如天候封場），請聯絡店家更正。</div>' +
+      '<div class="actions"><button class="btn btn-ghost" data-close>知道了</button></div>');
   }
 
   // ───────── 管理 ─────────
@@ -225,11 +253,12 @@
       '<button class="btn btn-ghost" type="submit">匯入（已存在的手機只會更新姓名）</button></form>' +
       '<div class="section-t">會員與模擬器平均桿數 <button class="btn btn-ghost btn-sm" data-mreload>重新整理</button></div>' +
       '<div style="padding:8px 16px"><input id="mq" placeholder="搜尋暱稱／姓名／手機" value="' + esc(ui.adminQ) + '"></div>' +
-      (adminMembers ? '<div style="padding:0 16px 16px"><table class="mtable"><tr><th>會員</th><th>LINE</th><th>平均桿數</th></tr>' + ms.map(function (m) {
+      (adminMembers ? '<div style="padding:0 16px 16px"><table class="mtable"><tr><th>會員</th><th>LINE</th><th>平均桿數</th><th>溫度</th></tr>' + ms.map(function (m) {
         return '<tr><td>' + esc(m.nickname || m.name || '（未綁定）') + '<br><small style="color:var(--ink-dim)">' + esc(m.phone) + '</small></td>' +
           '<td><span class="dot' + (m.line_user_id ? ' on' : '') + '"></span>' + (m.line_user_id ? '已綁定' : '未綁定') + '</td>' +
-          '<td><input type="number" min="50" max="160" data-simavg="' + m.id + '" value="' + (m.sim_avg || '') + '"></td></tr>'; }).join('') +
-        '</table><p class="hint" style="margin-top:6px">共 ' + adminMembers.length + ' 位，顯示前 100 筆。輸入桿數後離開欄位即儲存。</p></div>'
+          '<td><input type="number" min="50" max="160" data-simavg="' + m.id + '" value="' + (m.sim_avg || '') + '"></td>' +
+          '<td><input type="number" min="0" max="99.9" step="0.1" data-manner="' + m.id + '" value="' + Number(m.manner).toFixed(1) + '"' + (Number(m.manner) < data.me.manner_min ? ' style="color:var(--red,#e5584f)"' : '') + '></td></tr>'; }).join('') +
+        '</table><p class="hint" style="margin-top:6px">共 ' + adminMembers.length + ' 位，顯示前 100 筆。輸入後離開欄位即儲存。溫度低於 30° 的會員無法申請或揪球，確認後可在這裡調回。</p></div>'
         : '<div class="empty">載入中…</div>');
   }
   function loadAdminMembers() { return call('admin_members').then(function (ms) { adminMembers = ms; if (ui.tab === 'admin') render(); }).catch(function (e) { toast(errMsg(e)); }); }
@@ -262,7 +291,7 @@
       '<div class="kv"><span>每人預估</span><b style="color:var(--gold)">' + money(r.cost) + '</b></div>' +
       '<div class="kv"><span>共乘</span><b>' + (r.carpool ? esc(r.carpool) : '各自前往') + '</b></div>' +
       (r.note ? '<div class="kv"><span>主揪的話</span><b>' + esc(r.note) + '</b></div>' : '') +
-      '<div class="rules" style="margin:14px 0">申請後由主揪 <b>' + esc(host.nickname || '') + '</b> 確認，結果會用 LINE 通知你。<br>費用在球場各自支付。開球 48 小時內退出或未到，球品溫度 −3°。' + lvWarn + '</div>' +
+      '<div class="rules" style="margin:14px 0">申請後由主揪 <b>' + esc(host.nickname || '') + '</b> 確認，結果會用 LINE 通知你。<br>費用在球場各自支付。確定後開球 48 小時內退出 −3°、放鳥 −5°。<a href="#" data-mrules>球品溫度規則</a>' + lvWarn + '</div>' +
       '<div class="actions"><button class="btn btn-ghost" data-close>關閉</button>' + (can ? '<button class="btn btn-gold" data-apply="' + r.id + '">送出申請</button>' : '') + '</div>');
   }
   function compose() {
@@ -289,7 +318,7 @@
 
   // ───────── 事件 ─────────
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('button,[data-close]'); if (!t || !data && !t.closest('#gateForm')) return;
+    var t = e.target.closest('button,[data-close],[data-mrules]'); if (!t || !data && !t.closest('#gateForm')) return;
     var d = t.dataset;
     if (d.tab || d.go) go(d.tab || d.go);
     else if (d.fregion) { ui.region = d.fregion; ui.course = 'all'; render(); }
@@ -297,8 +326,11 @@
     else if (d.detail) detail(findRound(d.detail));
     else if (d.apply) { closeSheet(); run(call('apply', { round_id:d.apply }), '已送出申請，主揪確認後會 LINE 通知你'); }
     else if (d.withdraw) run(call('withdraw', { round_id:d.withdraw }), '已取消申請');
-    else if (d.leave) { if (confirm('確定要退出這場球局？開球 48 小時內退出會影響球品溫度。')) run(call('leave', { round_id:d.leave }), '已退出球局'); }
-    else if (d.cancel) { if (confirm('確定要取消這場球局？會通知所有已加入的球友。')) run(call('cancel', { round_id:d.cancel }), '球局已取消'); }
+    else if (d.leave) { if (confirm(lateMsg(d.leave, '確定要退出這場球局？'))) run(call('leave', { round_id:d.leave }), deltaMsg('已退出球局')); }
+    else if (d.cancel) { if (confirm(lateMsg(d.cancel, '確定要取消這場球局？會通知所有已加入的球友。'))) run(call('cancel', { round_id:d.cancel }), deltaMsg('球局已取消')); }
+    else if (d.praise) { var pp = d.praise.split('|'); run(call('praise', { round_id:pp[0], member_id:pp[1] }), '已送出好評 👍'); }
+    else if (d.noshow) { var pn = d.noshow.split('|'); if (confirm('確定回報「' + pn[2] + '」沒有出現？對方球品溫度會 −5°，並收到 LINE 通知。')) run(call('report_noshow', { round_id:pn[0], member_id:pn[1] }), '已回報'); }
+    else if (d.mrules !== undefined) { e.preventDefault(); mannerRules(); }
     else if (d.accept || d.decline) { var p = (d.accept || d.decline).split('|'); run(call('decide', { round_id:p[0], member_id:p[1], accept:!!d.accept }), d.accept ? '已接受，已 LINE 通知對方' : '已婉拒'); }
     else if (d.share) share(findRound(d.share));
     else if (d.ejoin) run(call('event_join', { event_id:d.ejoin }), '報名成功！');
@@ -315,6 +347,10 @@
     else if (d.close !== undefined) closeSheet();
   });
 
+  function hoursUntil(r) { return (new Date(r.play_date + 'T' + r.tee_time + ':00+08:00') - new Date()) / 3600000; }
+  function lateMsg(id, base) { var r = findRound(id); return r && hoursUntil(r) < 48 ? base + '\n\n⚠️ 距離開球不到 48 小時，球品溫度會 −3°。' : base; }
+  function deltaMsg(base) { return function (out) { return out && out.manner_delta ? base + '（球品溫度 ' + out.manner_delta + '°）' : base; }; }
+
   function syncEvent() {
     var f = document.getElementById('eventForm'); if (!f) return;
     edraft.title = f.title.value; edraft.course_id = f.course_id.value; edraft.event_date = f.event_date.value; edraft.tee = f.tee.value;
@@ -325,6 +361,11 @@
     var t = e.target;
     if (t.id === 'fCourse') { ui.course = t.value; render(); }
     else if (t.name === 'course_id' && t.form && t.form.id === 'createForm') { syncDraft(); render(); }
+    else if (t.dataset && t.dataset.manner) {
+      call('admin_set_member', { member_id:t.dataset.manner, manner:Number(t.value) })
+        .then(function () { var m = adminMembers.filter(function (x) { return x.id === t.dataset.manner; })[0]; if (m) m.manner = Number(t.value); toast('已更新球品溫度'); return refresh(); })
+        .catch(function (err) { toast(errMsg(err)); });
+    }
     else if (t.dataset && t.dataset.simavg) {
       var v = t.value.trim();
       call('admin_set_member', { member_id:t.dataset.simavg, sim_avg: v === '' ? '' : Number(v) })
