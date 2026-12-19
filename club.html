@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Friends Golf 球友會</title>
+<meta name="description" content="Friends Golf 會員專屬的下場揪球社群：找球友、球隊活動、球友圈。">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0a0e0b; --bg-elev:#131a14; --bg-elev2:#1a231b; --line:rgba(229,185,53,.15);
+  --ink:#f2eee4; --ink-mute:#b8b2a4; --ink-dim:#6e685e;
+  --gold:#e5b935; --gold-soft:#f0cf6b; --green:#6e8c54; --green-deep:#3d5230; --red:#d9694f; --line-green:#06c755;
+}
+body { font-family:-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif; background:#111; color:var(--ink); -webkit-font-smoothing:antialiased; }
+.app { max-width:600px; margin:0 auto; min-height:100vh; background:var(--bg); padding-bottom:88px; }
+button { font:inherit; cursor:pointer; border:0; background:none; color:inherit; }
+input,select,textarea { font:inherit; font-size:16px; color:var(--ink); background:var(--bg-elev2); border:1px solid var(--line); border-radius:10px; padding:11px 12px; width:100%; }
+select { appearance:none; }
+textarea { resize:vertical; min-height:70px; }
+
+.top { position:sticky; top:0; z-index:5; background:rgba(10,14,11,.94); backdrop-filter:blur(8px); padding:14px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+.brand { font-weight:900; letter-spacing:1px; font-size:15px; }
+.brand b { color:var(--gold); }
+.brand small { display:block; font-size:10px; color:var(--ink-dim); letter-spacing:2px; font-weight:600; margin-top:2px; }
+.me-chip { font-size:11px; color:var(--ink-mute); border:1px solid var(--line); border-radius:99px; padding:5px 10px; }
+.me-chip b { color:var(--gold); }
+
+.hero { padding:20px 16px 6px; }
+.hero h1 { font-size:22px; font-weight:900; line-height:1.3; }
+.hero h1 em { color:var(--gold); font-style:normal; }
+.hero p { font-size:12px; color:var(--ink-mute); margin-top:6px; line-height:1.6; }
+
+.filters { display:flex; gap:8px; padding:12px 16px 4px; overflow-x:auto; scrollbar-width:none; }
+.filters::-webkit-scrollbar { display:none; }
+.pill { flex:0 0 auto; font-size:12px; padding:6px 12px; border-radius:99px; background:var(--bg-elev); color:var(--ink-mute); border:1px solid var(--line); }
+.pill.on { background:var(--gold); color:#1a1405; border-color:var(--gold); font-weight:700; }
+
+.list { padding:10px 16px 16px; display:grid; gap:12px; }
+.empty { text-align:center; color:var(--ink-dim); font-size:13px; padding:36px 10px; line-height:1.8; }
+.card { background:var(--bg-elev); border:1px solid var(--line); border-radius:16px; padding:14px; }
+.row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.when { font-size:12px; color:var(--gold-soft); font-weight:700; }
+.course { font-size:16px; font-weight:900; margin-top:3px; }
+.course small { display:block; font-size:11px; color:var(--ink-dim); font-weight:500; margin-top:2px; }
+.badge { flex:0 0 auto; font-size:11px; font-weight:800; padding:4px 9px; border-radius:99px; background:var(--gold); color:#1a1405; white-space:nowrap; }
+.badge.full { background:#444; color:#bbb; }
+.badge.mine { background:var(--green); color:#fff; }
+.badge.pending { background:transparent; border:1px solid var(--gold); color:var(--gold); }
+.seats { display:flex; gap:6px; margin:12px 0 10px; }
+.seat { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:800; }
+.seat.taken { background:#2a3a2b; border:1px solid var(--green); }
+.seat.host { border-color:var(--gold); }
+.seat.open { border:1.5px dashed var(--ink-dim); color:var(--ink-dim); }
+.tags { display:flex; gap:6px; flex-wrap:wrap; }
+.tag { font-size:11px; padding:3px 8px; border-radius:6px; background:var(--bg-elev2); color:var(--ink-mute); }
+.tag.hl { color:var(--gold-soft); }
+.note { font-size:12px; color:var(--ink-mute); margin-top:10px; line-height:1.6; }
+.actions { display:flex; gap:8px; margin-top:12px; }
+.btn { flex:1; padding:12px; border-radius:12px; font-size:14px; font-weight:800; text-align:center; text-decoration:none; display:block; }
+.btn-gold { background:var(--gold); color:#1a1405; }
+.btn-ghost { border:1px solid var(--line); color:var(--ink-mute); }
+.btn-line { background:var(--line-green); color:#fff; }
+.btn-red { border:1px solid rgba(217,105,79,.5); color:var(--red); }
+.btn-sm { flex:0 0 auto; padding:7px 12px; font-size:12px; border-radius:9px; }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+
+.applicants { margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+.applicants h4 { font-size:12px; color:var(--gold); margin-bottom:6px; }
+.appl { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:13px; }
+.appl .meta { flex:1; }
+.appl .meta small { display:block; font-size:11px; color:var(--ink-dim); }
+
+.event { background:linear-gradient(135deg, rgba(229,185,53,.14), rgba(61,82,48,.25)); border:1px solid rgba(229,185,53,.35); border-radius:16px; padding:16px; }
+.event .kind { font-size:10px; letter-spacing:2px; color:var(--gold); font-weight:800; }
+.event h3 { font-size:17px; font-weight:900; margin:4px 0 6px; }
+.event p { font-size:12px; color:var(--ink-mute); line-height:1.7; }
+.bar { height:6px; border-radius:99px; background:rgba(255,255,255,.08); margin:10px 0 4px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--gold); }
+.bar-l { font-size:11px; color:var(--ink-dim); display:flex; justify-content:space-between; }
+
+.post-head { display:flex; gap:10px; align-items:center; }
+.av { width:38px; height:38px; border-radius:50%; background:var(--green-deep); color:var(--ink); display:grid; place-items:center; font-weight:900; flex:0 0 auto; }
+.av.gold { background:var(--gold); color:#1a1405; }
+.post-head .nm { font-size:14px; font-weight:800; }
+.post-head .nm small { display:block; font-size:11px; color:var(--ink-dim); font-weight:500; }
+.score { margin-left:auto; text-align:right; }
+.score b { font-size:22px; color:var(--gold); display:block; line-height:1; }
+.score span { font-size:10px; color:var(--ink-dim); }
+.post-body { font-size:13px; line-height:1.7; color:var(--ink); margin-top:10px; }
+.post-foot { display:flex; gap:14px; margin-top:10px; font-size:12px; color:var(--ink-dim); }
+.post-foot button.on { color:var(--gold); }
+
+.form { padding:16px; display:grid; gap:14px; }
+.field label { display:block; font-size:12px; color:var(--ink-mute); margin-bottom:6px; font-weight:600; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.seg { display:flex; gap:6px; flex-wrap:wrap; }
+.seg button { flex:1; min-width:64px; padding:10px 6px; border-radius:10px; background:var(--bg-elev2); border:1px solid var(--line); font-size:13px; color:var(--ink-mute); }
+.seg button.on { border-color:var(--gold); color:var(--gold); background:rgba(229,185,53,.08); font-weight:800; }
+.hint { font-size:11px; color:var(--ink-dim); line-height:1.6; }
+.rules { padding:12px; border-radius:12px; background:var(--bg-elev2); font-size:12px; color:var(--ink-mute); line-height:1.7; }
+.rules b { color:var(--gold-soft); }
+.section-t { padding:18px 16px 0; font-size:13px; font-weight:800; color:var(--gold); letter-spacing:1px; display:flex; justify-content:space-between; align-items:center; }
+
+.profile { margin:16px; padding:16px; border-radius:16px; background:var(--bg-elev); border:1px solid var(--line); }
+.profile .top-row { display:flex; gap:14px; align-items:center; }
+.profile .avatar { width:56px; height:56px; border-radius:50%; background:var(--gold); color:#1a1405; display:grid; place-items:center; font-weight:900; font-size:22px; }
+.profile .nm { font-size:17px; font-weight:900; }
+.profile .meta { font-size:12px; color:var(--ink-mute); margin-top:4px; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+.stat { background:var(--bg-elev2); border-radius:12px; padding:10px; text-align:center; }
+.stat b { display:block; font-size:20px; color:var(--gold); }
+.stat span { font-size:10px; color:var(--ink-dim); }
+.sim-note { font-size:10px; color:var(--ink-dim); margin-top:8px; }
+
+.tabbar { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:600px; display:flex; background:rgba(13,20,16,.97); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:10; }
+.tab { flex:1; padding:10px 0 12px; text-align:center; font-size:11px; color:var(--ink-dim); }
+.tab .ic { font-size:19px; display:block; margin-bottom:2px; }
+.tab.on { color:var(--gold); font-weight:800; }
+.tab.make .ic { width:42px; height:42px; margin:-20px auto 2px; border-radius:50%; background:var(--gold); color:#1a1405; display:grid; place-items:center; font-weight:900; box-shadow:0 4px 14px rgba(229,185,53,.35); }
+
+.gate { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:32px 24px; background:linear-gradient(180deg, rgba(10,14,11,.55), var(--bg) 70%), url('DM_assets/venue-flagship-interior.jpg') center/cover; }
+.gate h1 { font-size:28px; font-weight:900; line-height:1.3; }
+.gate h1 em { color:var(--gold); font-style:normal; }
+.gate p { font-size:13px; color:var(--ink-mute); line-height:1.7; margin:10px 0 24px; }
+.gate ul { list-style:none; font-size:13px; color:var(--ink); line-height:2; margin-bottom:24px; }
+.gate li::before { content:"⛳ "; }
+
+.sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:20; display:none; align-items:flex-end; justify-content:center; }
+.sheet-bg.show { display:flex; }
+.sheet { width:100%; max-width:600px; background:var(--bg-elev); border-radius:20px 20px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom)); max-height:88vh; overflow:auto; }
+.sheet h3 { font-size:18px; font-weight:900; margin-bottom:4px; }
+.sheet .sub { font-size:12px; color:var(--ink-mute); margin-bottom:12px; }
+.kv { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:9px 0; border-bottom:1px solid var(--line); }
+.kv span { color:var(--ink-mute); flex:0 0 auto; }
+.kv b { text-align:right; }
+
+.toast { position:fixed; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px); background:var(--gold); color:#1a1405; font-weight:800; font-size:13px; padding:10px 18px; border-radius:99px; opacity:0; transition:.25s; z-index:30; pointer-events:none; max-width:90vw; text-align:center; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.demo { margin:4px 16px 0; font-size:10px; color:var(--ink-dim); }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  // ───────── 設定（Demo：正式版改接 LINE 登入 + 17fit 會員驗證 + 後端 API）─────────
+  // 會員常去的雙北球場；名稱與區域請依實際情況修正
+  var COURSES = [
+    { id:'kuohua',  name:'國華高爾夫球場',     short:'國華', area:'林口' },
+    { id:'tunghwa', name:'東華高爾夫球場',     short:'東華', area:'林口' },
+    { id:'linkou',  name:'林口高爾夫球場',     short:'林口', area:'林口' },
+    { id:'tamsui',  name:'台灣高爾夫俱樂部',   short:'淡水', area:'淡水' },
+    { id:'other',   name:'其他球場',           area:'' }
+  ];
+  var LEVELS = ['100+', '90~100', '80~90', '80以下'];
+  var TAGS = ['新手友善', '女生友善', '可共乘', '早場', '打完聚餐', '認真打', '輕鬆打'];
+  var WEEK = ['日','一','二','三','四','五','六'];
+  var KEY = 'fg_club_v1';
+
+  function ymd(d) { return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2); }
+  function addDays(n) { var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return d; }
+  function cById(id) { for (var i=0;i<COURSES.length;i++) if (COURSES[i].id===id) return COURSES[i]; return COURSES[COURSES.length-1]; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function dateLabel(ds) { var d = new Date(ds+'T00:00:00'); var diff = Math.round((d - addDays(0))/86400000);
+    return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）' + (diff===0?' 今天':diff===1?' 明天':''); }
+  // 從 n 天後起算，下一個星期 dow（0=日, 6=六）
+  function nextDow(n, dow) { var d = addDays(n); while (d.getDay() !== dow) d.setDate(d.getDate()+1); return ymd(d); }
+  function isWeekend(ds) { var w = new Date(ds+'T00:00:00').getDay(); return w===0 || w===6; }
+  function levelOf(avg) { return avg>=100?'100+':avg>=90?'90~100':avg>=80?'80~90':'80以下'; }
+
+  // 示範會員（模擬器平均桿數＝北投旗艦店紀錄）
+  var MEMBERS = {
+    '阿明':{avg:92}, '小美':{avg:104}, 'Kevin':{avg:86}, 'Jason':{avg:95}, 'Amy':{avg:99},
+    '老王':{avg:83}, 'Eric':{avg:89}, 'Vivian':{avg:101}, '志豪':{avg:78}, '佩珊':{avg:97}
+  };
+  function avgOf(n) { return MEMBERS[n] ? MEMBERS[n].avg : state.me.avg; }
+
+  function seed() {
+    var R = function (o) { o.applicants = o.applicants || []; o.demo = true; return o; };
+    return {
+      rounds: [
+        R({ id:'r1', date:ymd(addDays(2)),  tee:'06:42', course:'kuohua',  size:4, members:['阿明','Jason'],        host:'阿明',  cost:3200, carpool:'北投旗艦店 05:40 出發，可載 2 人', level:'90~100', tags:['早場','可共乘','打完聚餐'], note:'平日早場，打完回台北吃早午餐' }),
+        R({ id:'r2', date:ymd(addDays(4)),  tee:'11:30', course:'tamsui',  size:4, members:['小美'],                host:'小美',  cost:3800, carpool:'',                         level:'100+',   tags:['新手友善','輕鬆打'],        note:'第三次下場，希望找有耐心的球友一起' }),
+        R({ id:'r3', date:nextDow(3,6),  tee:'07:15', course:'tunghwa', size:4, members:['老王','志豪','Kevin'], host:'老王',  cost:4500, carpool:'',                         level:'80~90',  tags:['認真打'],                   note:'週末好不容易訂到，缺一位，節奏偏快' }),
+        R({ id:'r4', date:nextDow(8,0),  tee:'12:10', course:'linkou',  size:4, members:['佩珊','Vivian'],      host:'佩珊',  cost:3500, carpool:'台北車站 10:30',           level:'90~100', tags:['女生友善','可共乘'],        note:'' }),
+        R({ id:'r5', date:ymd(addDays(13)), tee:'06:30', course:'kuohua',  size:4, members:['Eric'],                host:'Eric',  cost:3200, carpool:'',                         level:'80~90',  tags:['早場'],                     note:'' })
+      ],
+      events: [
+        { id:'e1', kind:'月例賽', title:'Friends Golf 月例賽・國華', date:ymd(addDays(16)), tee:'06:30 出發', course:'kuohua', cap:24, joined:['阿明','Kevin','老王','志豪','Eric','Jason','佩珊','Vivian','Amy','小美','Leo','Tina','Sam','Ivy'],
+          fee:3600, desc:'旗艦店主辦。新新貝利亞計分、分組由店家依模擬器平均桿數安排。賽後頒獎聚餐（費用另計）。' },
+        { id:'e2', kind:'新手下場團', title:'教練陪打・第一次下場', date:ymd(addDays(23)), tee:'11:00', course:'tamsui', cap:8, joined:['小美','Vivian','Ivy'],
+          fee:4800, desc:'模擬器平均 105 桿以上、還沒下過場的會員優先。教練全程陪打，教你球場禮儀與節奏，含教練費。' }
+      ],
+      posts: [
+        { id:'p1', who:'老王', date:ymd(addDays(-2)), course:'tunghwa', score:84, with:['志豪','Kevin','Eric'], text:'東華今天果嶺很快，三推兩次 😂 跟模擬器差最多的就是推桿，週三去店裡練推桿。', likes:['阿明','Kevin'] },
+        { id:'p2', who:'小美', date:ymd(addDays(-5)), course:'tamsui', score:112, with:['佩珊','Vivian'], text:'第二次下場！跟模擬器上練的一樣，開球終於沒有 OB 了，謝謝兩位學姊一路教 🙏', likes:['佩珊','Vivian','阿明','Amy'] }
+      ]
+    };
+  }
+
+  var state = load();
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!s || !s.data) s = { me:null, data:seed() };
+    var today = ymd(addDays(0));
+    s.data.rounds = s.data.rounds.filter(function (r) { return r.date >= today; });
+    return s;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var ui = { tab:'rounds', course:'all', when:'all' };
+  var app = document.getElementById('app');
+  function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ t.classList.remove('show'); }, 2000); }
+  function me() { return state.me.name; }
+  function inRound(r) { return r.members.indexOf(me()) >= 0; }
+  function applied(r) { return r.applicants.indexOf(me()) >= 0; }
+
+  // ───────── 會員入口 ─────────
+  function renderGate() {
+    app.innerHTML =
+      '<div class="gate"><div class="brand" style="margin-bottom:28px">FRIENDS <b>GOLF</b><small>球 友 會 · MEMBERS ONLY</small></div>' +
+      '<h1>從模擬器，<br>到<em>一起下場</em></h1>' +
+      '<p>Friends Golf 會員專屬的下場揪球社群。<br>跟每週在店裡碰面的球友，一起去打真正的 18 洞。</p>' +
+      '<ul><li>找有空位的球局，或把自己的空位分享出去</li><li>參加店家主辦的月例賽、新手下場團</li><li>程度以模擬器平均桿數顯示，不怕配錯組</li></ul>' +
+      '<form id="gateForm" class="form" style="padding:0">' +
+      '<div class="field"><label>暱稱</label><input name="name" maxlength="8" required placeholder="球友看到的名字"></div>' +
+      '<div class="field"><label>17fit 會員手機號碼</label><input name="phone" inputmode="tel" maxlength="10" required placeholder="09xxxxxxxx"></div>' +
+      '<button class="btn btn-gold" type="submit">驗證會員並進入</button>' +
+      '<p class="hint" style="margin:0">※ 原型展示：輸入任意號碼即可進入。正式版以 LINE 登入並比對 17fit 會員資料。</p>' +
+      '</form></div>';
+  }
+
+  // ───────── 揪球 ─────────
+  function roundCard(r) {
+    var c = cById(r.course), open = r.size - r.members.length, mine = r.host === me();
+    var badge = mine ? '<span class="badge mine">我是主揪</span>'
+      : inRound(r) ? '<span class="badge mine">已加入</span>'
+      : applied(r) ? '<span class="badge pending">等待主揪確認</span>'
+      : open > 0 ? '<span class="badge">缺 '+open+' 位</span>' : '<span class="badge full">已滿</span>';
+    var seats = '';
+    for (var i=0;i<r.size;i++) { var m = r.members[i];
+      seats += m ? '<div class="seat taken'+(m===r.host?' host':'')+'" title="'+esc(m)+'">'+esc(m.charAt(0))+'</div>' : '<div class="seat open">＋</div>'; }
+    var avg = Math.round(r.members.reduce(function(s,m){return s+avgOf(m);},0)/r.members.length);
+    var tags = '<span class="tag hl">平均 '+avg+' 桿</span>' + (r.carpool?'<span class="tag hl">🚗 共乘</span>':'') +
+      r.tags.filter(function(t){return t!=='可共乘';}).map(function(t){return '<span class="tag">#'+esc(t)+'</span>';}).join('');
+    var act;
+    if (mine) act = '<button class="btn btn-line" data-share="'+r.id+'">分享到 LINE 群組</button><button class="btn btn-red" data-cancel="'+r.id+'">取消球局</button>';
+    else if (inRound(r)) act = '<button class="btn btn-ghost" data-detail="'+r.id+'">查看詳情</button><button class="btn btn-red" data-leave="'+r.id+'">退出</button>';
+    else if (applied(r)) act = '<button class="btn btn-ghost" data-withdraw="'+r.id+'">取消申請</button>';
+    else act = '<button class="btn btn-gold" data-detail="'+r.id+'" '+(open<=0?'disabled':'')+'>'+(open>0?'查看並申請':'已額滿')+'</button>';
+    var appl = '';
+    if (mine && r.applicants.length) {
+      appl = '<div class="applicants"><h4>申請中（'+r.applicants.length+'）</h4>' + r.applicants.map(function (a) {
+        return '<div class="appl"><div class="av">'+esc(a.charAt(0))+'</div><div class="meta">'+esc(a)+'<small>模擬器平均 '+avgOf(a)+' 桿 · 與你同場 '+(a==='Kevin'?2:0)+' 次</small></div>' +
+          '<button class="btn btn-gold btn-sm" data-accept="'+r.id+'|'+esc(a)+'">接受</button><button class="btn btn-ghost btn-sm" data-decline="'+r.id+'|'+esc(a)+'">婉拒</button></div>';
+      }).join('') + '</div>';
+    }
+    return '<article class="card"><div class="row"><div><div class="when">'+dateLabel(r.date)+' · 開球 '+r.tee+'</div>' +
+      '<div class="course">'+esc(c.name)+'<small>'+(c.area?esc(c.area)+' · ':'')+'主揪 '+esc(r.host)+' · 每人約 NT$'+r.cost.toLocaleString()+'</small></div></div>'+badge+'</div>' +
+      '<div class="seats">'+seats+'</div><div class="tags">'+tags+'</div>' +
+      (r.note?'<div class="note">「'+esc(r.note)+'」</div>':'') + appl +
+      '<div class="actions">'+act+'</div></article>';
+  }
+
+  function renderRounds() {
+    var cp = '<button class="pill'+(ui.course==='all'?' on':'')+'" data-fcourse="all">全部球場</button>' +
+      COURSES.filter(function(c){return c.id!=='other';}).map(function(c){return '<button class="pill'+(ui.course===c.id?' on':'')+'" data-fcourse="'+c.id+'">'+c.short+'</button>';}).join('');
+    var wp = [['all','不限'],['weekday','平日'],['weekend','週末'],['mine','我的球局']].map(function(w){return '<button class="pill'+(ui.when===w[0]?' on':'')+'" data-fwhen="'+w[0]+'">'+w[1]+'</button>';}).join('');
+    var rs = state.data.rounds.filter(function (r) {
+      if (ui.course!=='all' && r.course!==ui.course) return false;
+      if (ui.when==='weekday' && isWeekend(r.date)) return false;
+      if (ui.when==='weekend' && !isWeekend(r.date)) return false;
+      if (ui.when==='mine' && !(inRound(r)||applied(r))) return false;
+      return true;
+    }).sort(function(a,b){ return (a.date+a.tee).localeCompare(b.date+b.tee); });
+    return '<section class="hero"><h1>店裡的球友，<br><em>一起去下場</em></h1><p>會員把訂到的空位分享出來，申請後由主揪確認。球局、費用、共乘都在這裡說清楚。</p></section>' +
+      '<div class="filters">'+cp+'</div><div class="filters" style="padding-top:6px">'+wp+'</div>' +
+      '<div class="list">'+(rs.length?rs.map(roundCard).join(''):'<div class="empty">目前沒有符合的球局<br><button class="btn btn-gold" style="margin:12px auto 0;max-width:200px" data-go="create">我有空位，來揪人</button></div>')+'</div>';
+  }
+
+  // ───────── 球隊活動 ─────────
+  function renderEvents() {
+    return '<section class="hero"><h1>店家主辦，<br><em>每月一起下場</em></h1><p>旗艦店每月固定辦活動。第一次下場、或還不認識其他球友，從這裡開始最輕鬆。</p></section>' +
+      '<div class="list">' + state.data.events.map(function (e) {
+        var c = cById(e.course), n = e.joined.length, on = e.joined.indexOf(me()) >= 0, full = n >= e.cap;
+        return '<article class="event"><div class="kind">'+esc(e.kind)+'</div><h3>'+esc(e.title)+'</h3>' +
+          '<p>📅 '+dateLabel(e.date)+' '+esc(e.tee)+'<br>⛳ '+esc(c.name)+'（'+esc(c.area)+'）<br>💰 每人 NT$'+e.fee.toLocaleString()+'</p>' +
+          '<p style="margin-top:8px">'+esc(e.desc)+'</p>' +
+          '<div class="bar"><i style="width:'+Math.min(100,n/e.cap*100)+'%"></i></div><div class="bar-l"><span>已報名 '+n+' / '+e.cap+' 人</span><span>'+(full?'額滿':'剩 '+(e.cap-n)+' 位')+'</span></div>' +
+          '<div class="actions">'+(on?'<button class="btn btn-red" data-eleave="'+e.id+'">取消報名</button>':'<button class="btn btn-gold" data-ejoin="'+e.id+'" '+(full?'disabled':'')+'>'+(full?'已額滿':'我要報名')+'</button>')+'</div></article>';
+      }).join('') + '</div>';
+  }
+
+  // ───────── 球友圈 ─────────
+  function renderFeed() {
+    var posts = state.data.posts.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+    return '<section class="hero"><h1>球友圈</h1><p>下場回來分享成績與心得，標記一起打的球友。</p></section>' +
+      '<div class="list"><button class="btn btn-ghost" data-compose>＋ 分享我的下場紀錄</button>' + posts.map(function (p) {
+        var c = cById(p.course), liked = p.likes.indexOf(me()) >= 0;
+        return '<article class="card"><div class="post-head"><div class="av'+(p.who===me()?' gold':'')+'">'+esc(p.who.charAt(0))+'</div>' +
+          '<div class="nm">'+esc(p.who)+'<small>'+dateLabel(p.date)+' · '+esc(c.name)+'</small></div>' +
+          '<div class="score"><b>'+p.score+'</b><span>桿</span></div></div>' +
+          '<div class="post-body">'+esc(p.text)+'</div>' +
+          (p.with.length?'<div class="tags" style="margin-top:8px">'+p.with.map(function(w){return '<span class="tag">@'+esc(w)+'</span>';}).join('')+'</div>':'') +
+          '<div class="post-foot"><button class="'+(liked?'on':'')+'" data-like="'+p.id+'">'+(liked?'❤️':'🤍')+' '+p.likes.length+'</button><span>模擬器平均 '+avgOf(p.who)+' → 實戰 '+p.score+'</span></div></article>';
+      }).join('') + '</div>';
+  }
+
+  // ───────── 揪人（開局）─────────
+  var draft = { course:'kuohua', date:ymd(addDays(7)), tee:'07:00', have:2, cost:3500, carpool:'', level:'', tags:[], note:'' };
+  function renderCreate() {
+    var cOpts = COURSES.map(function(c){return '<option value="'+c.id+'"'+(c.id===draft.course?' selected':'')+'>'+c.name+(c.area?'（'+c.area+'）':'')+'</option>';}).join('');
+    var dOpts = ''; for (var i=1;i<=30;i++){ var k=ymd(addDays(i)); dOpts += '<option value="'+k+'"'+(k===draft.date?' selected':'')+'>'+dateLabel(k)+'</option>'; }
+    function seg(name, arr, cur, fmt) { return '<div class="seg">'+arr.map(function(x){return '<button type="button" class="'+(String(x)===String(cur)?'on':'')+'" data-seg="'+name+'" data-val="'+x+'">'+(fmt?fmt(x):x)+'</button>';}).join('')+'</div>'; }
+    var tagBtns = '<div class="seg">'+TAGS.filter(function(t){return t!=='可共乘';}).map(function(t){return '<button type="button" class="'+(draft.tags.indexOf(t)>=0?'on':'')+'" data-tag="'+t+'">#'+t+'</button>';}).join('')+'</div>';
+    return '<section class="hero"><h1>訂到球場了？<br><em>把空位分享給球友</em></h1><p>只有 Friends Golf 會員看得到。申請的人由你確認後才會加入。</p></section>' +
+      '<form class="form" id="createForm">' +
+      '<div class="field"><label>球場</label><select name="course">'+cOpts+'</select></div>' +
+      '<div class="grid2"><div class="field"><label>日期</label><select name="date">'+dOpts+'</select></div><div class="field"><label>開球時間</label><input name="tee" type="time" value="'+draft.tee+'"></div></div>' +
+      '<div class="field"><label>目前已確定幾人（含自己）</label>'+seg('have',[1,2,3],draft.have,function(x){return x+' 人 · 缺 '+(4-x);})+'</div>' +
+      '<div class="field"><label>每人預估費用（果嶺＋桿弟＋球車）</label><input name="cost" type="number" inputmode="numeric" min="0" step="100" value="'+draft.cost+'"></div>' +
+      '<div class="field"><label>共乘（選填）</label><input name="carpool" maxlength="30" placeholder="例：北投旗艦店 05:40 出發，可載 2 人" value="'+esc(draft.carpool)+'"></div>' +
+      '<div class="field"><label>希望程度（模擬器平均桿數）</label>'+seg('level',['']
+        .concat(LEVELS),draft.level,function(x){return x||'不限';})+'</div>' +
+      '<div class="field"><label>球局氣氛（最多 3 個）</label>'+tagBtns+'</div>' +
+      '<div class="field"><label>給球友的話（選填）</label><textarea name="note" maxlength="80" placeholder="例：平日早場，打完回台北吃早午餐">'+esc(draft.note)+'</textarea></div>' +
+      '<div class="rules">費用由球友在球場各自支付，平台不經手金流。<br>開球 <b>48 小時</b>內退出或未到，球品溫度 −3°。</div>' +
+      '<button class="btn btn-gold" type="submit">發佈球局</button></form>';
+  }
+
+  // ───────── 我的 ─────────
+  function renderMy() {
+    var m = state.me;
+    var mine = state.data.rounds.filter(function(r){return inRound(r)||applied(r);}).sort(function(a,b){return (a.date+a.tee).localeCompare(b.date+b.tee);});
+    var evs = state.data.events.filter(function(e){return e.joined.indexOf(me())>=0;});
+    return '<div class="profile"><div class="top-row"><div class="avatar">'+esc(m.name.charAt(0))+'</div><div><div class="nm">'+esc(m.name)+'</div>' +
+      '<div class="meta">Friends Golf 北投旗艦店會員 · 程度 '+levelOf(m.avg)+'</div></div></div>' +
+      '<div class="stats"><div class="stat"><b>'+m.avg+'</b><span>模擬器平均桿數</span></div><div class="stat"><b>'+m.rounds+'</b><span>球友會下場次數</span></div><div class="stat"><b>'+m.manner.toFixed(1)+'°</b><span>球品溫度</span></div></div>' +
+      '<p class="sim-note">※ 模擬器平均桿數由旗艦店模擬器近 10 場紀錄自動帶入（原型為示範值）。球品溫度由同場球友互評，放鳥一次 −3°。</p></div>' +
+      '<div class="section-t">我的球局</div><div class="list">'+(mine.length?mine.map(roundCard).join(''):'<div class="empty">還沒有球局<br><button class="btn btn-gold" style="margin:12px auto 0;max-width:200px" data-go="rounds">去找球局</button></div>')+'</div>' +
+      (evs.length?'<div class="section-t">已報名活動</div><div class="list">'+evs.map(function(e){return '<div class="card"><div class="when">'+dateLabel(e.date)+'</div><div class="course">'+esc(e.title)+'</div></div>';}).join('')+'</div>':'') +
+      '<div class="list"><a class="btn btn-line" href="https://line.me/R/ti/p/@005viumy" target="_blank" rel="noopener">LINE 聯絡 Friends Golf</a><button class="btn btn-ghost" data-logout>登出（重新示範）</button></div>' +
+      '<p class="demo">※ 原型展示：資料只存在本機瀏覽器。</p>';
+  }
+
+  // ───────── 外框 ─────────
+  function render() {
+    if (!state.me) { renderGate(); return; }
+    var body = ui.tab==='events'?renderEvents():ui.tab==='feed'?renderFeed():ui.tab==='create'?renderCreate():ui.tab==='my'?renderMy():renderRounds();
+    var tabs = [['rounds','⛳','揪球'],['events','🏆','活動'],['create','＋','揪人'],['feed','💬','球友圈'],['my','☺','我的']];
+    app.innerHTML = '<header class="top"><div class="brand">FRIENDS <b>GOLF</b><small>球 友 會 · MEMBERS ONLY</small></div>' +
+      '<div class="me-chip">'+esc(state.me.name)+' · <b>'+state.me.avg+'</b> 桿</div></header>' + body +
+      '<nav class="tabbar">'+tabs.map(function(t){return '<button class="tab'+(t[0]==='create'?' make':'')+(ui.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>';}).join('')+'</nav>';
+  }
+
+  var bg = document.getElementById('sheetBg'), sheet = document.getElementById('sheet');
+  function openSheet(html) { sheet.innerHTML = html; bg.classList.add('show'); }
+  function closeSheet() { bg.classList.remove('show'); }
+  bg.addEventListener('click', function (e) { if (e.target === bg) closeSheet(); });
+
+  function detail(r) {
+    var c = cById(r.course), open = r.size - r.members.length, can = !inRound(r) && !applied(r) && open > 0 && r.host !== me();
+    var lvWarn = r.level && r.level !== levelOf(state.me.avg) ? '<br>⚠️ 主揪希望程度 <b>'+esc(r.level)+'</b>，你的模擬器平均為 '+state.me.avg+' 桿。' : '';
+    openSheet('<h3>'+esc(c.name)+'</h3><p class="sub">'+dateLabel(r.date)+' · 開球 '+r.tee+'</p>' +
+      '<div class="kv"><span>同組球友</span><b>'+r.members.map(function(m){return esc(m)+'（'+avgOf(m)+'）';}).join('、')+'</b></div>' +
+      '<div class="kv"><span>空位</span><b>'+open+' 位</b></div>' +
+      '<div class="kv"><span>每人預估</span><b style="color:var(--gold)">NT$'+r.cost.toLocaleString()+'</b></div>' +
+      '<div class="kv"><span>共乘</span><b>'+(r.carpool?esc(r.carpool):'各自前往')+'</b></div>' +
+      (r.note?'<div class="kv"><span>主揪的話</span><b>'+esc(r.note)+'</b></div>':'') +
+      '<div class="rules" style="margin:14px 0">申請後由主揪 <b>'+esc(r.host)+'</b> 確認，確認後 LINE 通知你並開啟同組聊天。<br>費用在球場各自支付。開球 48 小時內退出或未到，球品溫度 −3°。'+lvWarn+'</div>' +
+      '<div class="actions"><button class="btn btn-ghost" data-close>關閉</button>'+(can?'<button class="btn btn-gold" data-apply="'+r.id+'">送出申請</button>':'')+'</div>');
+  }
+
+  function compose() {
+    var cOpts = COURSES.map(function(c){return '<option value="'+c.id+'">'+c.name+'</option>';}).join('');
+    openSheet('<h3>分享下場紀錄</h3><p class="sub">球友圈只有會員看得到</p><form id="postForm" class="form" style="padding:0">' +
+      '<div class="grid2"><div class="field"><label>球場</label><select name="course">'+cOpts+'</select></div><div class="field"><label>桿數</label><input name="score" type="number" inputmode="numeric" min="50" max="160" required placeholder="例：95"></div></div>' +
+      '<div class="field"><label>同組球友（用空格分隔）</label><input name="with" placeholder="例：阿明 Kevin"></div>' +
+      '<div class="field"><label>心得</label><textarea name="text" maxlength="200" required placeholder="今天打得如何？"></textarea></div>' +
+      '<div class="actions"><button type="button" class="btn btn-ghost" data-close>取消</button><button class="btn btn-gold" type="submit">發佈</button></div></form>');
+  }
+
+  function shareLine(r) {
+    var c = cById(r.course), open = r.size - r.members.length;
+    var text = '⛳ Friends Golf 球友會揪球\n' + dateLabel(r.date) + ' ' + r.tee + '｜' + c.name + '\n每人約 NT$' + r.cost.toLocaleString() +
+      (r.carpool ? '｜共乘：' + r.carpool : '') + '\n還缺 ' + open + ' 位，會員請點 👉 ' + location.href.split('#')[0] + '#r=' + r.id;
+    window.open('https://line.me/R/msg/text/?' + encodeURIComponent(text), '_blank');
+  }
+
+  function findR(id) { for (var i=0;i<state.data.rounds.length;i++) if (state.data.rounds[i].id===id) return state.data.rounds[i]; }
+  function findE(id) { for (var i=0;i<state.data.events.length;i++) if (state.data.events[i].id===id) return state.data.events[i]; }
+  function findP(id) { for (var i=0;i<state.data.posts.length;i++) if (state.data.posts[i].id===id) return state.data.posts[i]; }
+  function rerender() { save(); render(); }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button,[data-close]'); if (!t) return;
+    var d = t.dataset;
+    if (d.tab || d.go) { ui.tab = d.tab || d.go; render(); window.scrollTo(0,0); }
+    else if (d.fcourse) { ui.course = d.fcourse; render(); }
+    else if (d.fwhen) { ui.when = d.fwhen; render(); }
+    else if (d.detail) detail(findR(d.detail));
+    else if (d.apply) { var r = findR(d.apply); if (r.applicants.indexOf(me())<0) r.applicants.push(me()); closeSheet(); rerender(); toast('已送出申請，主揪確認後會 LINE 通知你'); }
+    else if (d.withdraw) { var r1 = findR(d.withdraw); r1.applicants = r1.applicants.filter(function(a){return a!==me();}); rerender(); toast('已取消申請'); }
+    else if (d.leave) { var r2 = findR(d.leave); r2.members = r2.members.filter(function(m){return m!==me();}); rerender(); toast('已退出球局'); }
+    else if (d.cancel) { state.data.rounds = state.data.rounds.filter(function(r){return r.id!==d.cancel;}); rerender(); toast('球局已取消，已通知同組球友'); }
+    else if (d.accept || d.decline) {
+      var p = (d.accept || d.decline).split('|'), r3 = findR(p[0]);
+      r3.applicants = r3.applicants.filter(function(a){return a!==p[1];});
+      if (d.accept && r3.members.length < r3.size) r3.members.push(p[1]);
+      rerender(); toast(d.accept ? '已接受 '+p[1]+'，已 LINE 通知對方' : '已婉拒');
+    }
+    else if (d.share) shareLine(findR(d.share));
+    else if (d.ejoin) { var e1 = findE(d.ejoin); if (e1.joined.indexOf(me())<0 && e1.joined.length<e1.cap) e1.joined.push(me()); rerender(); toast('報名成功！活動前 3 天會 LINE 提醒你'); }
+    else if (d.eleave) { var e2 = findE(d.eleave); e2.joined = e2.joined.filter(function(n){return n!==me();}); rerender(); toast('已取消報名'); }
+    else if (d.like) { var po = findP(d.like), i = po.likes.indexOf(me()); if (i>=0) po.likes.splice(i,1); else po.likes.push(me()); rerender(); }
+    else if (d.compose !== undefined) compose();
+    else if (d.seg) { syncDraft(); draft[d.seg] = d.seg==='have' ? Number(d.val) : d.val; render(); }
+    else if (d.tag) { syncDraft(); var k = draft.tags.indexOf(d.tag); if (k>=0) draft.tags.splice(k,1); else if (draft.tags.length<3) draft.tags.push(d.tag); render(); }
+    else if (d.logout !== undefined) { state = { me:null, data:seed() }; save(); ui.tab = 'rounds'; render(); }
+    else if (d.close !== undefined) closeSheet();
+  });
+
+  function syncDraft() {
+    var f = document.getElementById('createForm'); if (!f) return;
+    draft.course = f.course.value; draft.date = f.date.value; draft.tee = f.tee.value || draft.tee;
+    draft.cost = Math.max(0, Number(f.cost.value) || 0); draft.carpool = f.carpool.value; draft.note = f.note.value;
+  }
+
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    if (f.id === 'gateForm') {
+      state.me = { name:f.name.value.trim() || '球友', avg:94, rounds:3, manner:36.5 };
+      rerender(); window.scrollTo(0,0); toast('歡迎加入 Friends Golf 球友會！');
+    } else if (f.id === 'createForm') {
+      syncDraft();
+      var members = [me()]; for (var i=1;i<draft.have;i++) members.push('同行友人'+i);
+      var tags = draft.tags.slice(); if (draft.carpool.trim()) tags.push('可共乘');
+      var r = { id:'u'+Date.now(), date:draft.date, tee:draft.tee, course:draft.course, size:4, members:members, host:me(),
+                cost:draft.cost, carpool:draft.carpool.trim(), level:draft.level, tags:tags, note:draft.note.trim(), applicants:['Kevin'] };
+      state.data.rounds.push(r);
+      draft.tags = []; draft.note = ''; draft.carpool = '';
+      ui.tab = 'rounds'; ui.course = 'all'; ui.when = 'mine'; rerender(); window.scrollTo(0,0);
+      toast('已發佈！示範：Kevin 送出了申請，請到卡片上確認');
+    } else if (f.id === 'postForm') {
+      state.data.posts.push({ id:'p'+Date.now(), who:me(), date:ymd(addDays(0)), course:f.course.value, score:Number(f.score.value),
+        with:f.with.value.split(/\s+/).filter(Boolean).slice(0,3), text:f.text.value.trim(), likes:[] });
+      state.me.rounds++; closeSheet(); rerender(); toast('已分享到球友圈');
+    }
+  });
+
+  render();
+  // LINE 分享連結進來：#r=<id> → 開啟該球局
+  var m = location.hash.match(/r=(\w+)/);
+  if (m && state.me) { var sr = findR(m[1]); if (sr) detail(sr); }
+})();
+</script>
+</body>
+</html>
