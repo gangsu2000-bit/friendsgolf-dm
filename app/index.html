@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Friends Golf 球友會</title>
+<meta name="description" content="Friends Golf 會員專屬的下場揪球社群：找球友、球隊活動、球友圈。">
+<meta name="theme-color" content="#0a0e0b">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app"><div class="loading"><div class="spin"></div>載入中…</div></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="courses.js"></script>
+<script>
+  // 正式模式才載入 LIFF SDK；示範模式載入假後端
+  (function () {
+    var live = !!(window.FG_CONFIG.LIFF_ID && window.FG_CONFIG.API_URL);
+    document.write(live
+      ? '<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"><\/script>'
+      : '<script src="mock.js"><\/script>');
+  })();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
